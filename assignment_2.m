@@ -8,6 +8,8 @@
 % -------------------------------------
 
 iterations_per_period = 1000;
+iterations_per_period_long = 50;
+diagram_resolution = 10;
 
 mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
 J_2E = astroConstants(9);                   % Earth's gravitational field constant
@@ -44,7 +46,7 @@ cartesian_unperturbed = trajectories.compute_cartesian(cartesian_0, time, mu_E);
 cartesian_perturbed = trajectories.compute_cartesian_J2(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
 
 % Calculate the corresponding ground track
-greenwich_alpha_0 = 0; % Needs to be calculated using initial date or found somewhere
+greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or found somewhere
 
 [~, ~, latitude_unperturbed, longitude_unperturbed] = trajectories.compute_ground_track(cartesian_unperturbed, greenwich_alpha_0, time, omega_E);
 [~, ~, latitude_perturbed, longitude_perturbed] = trajectories.compute_ground_track(cartesian_perturbed, greenwich_alpha_0, time, omega_E);
@@ -71,7 +73,8 @@ keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2
 % 4. Plot the history of the keplerian elements
 % -------------------------------------
 
-% To do: Maybe should create a function instead of copy pasting 6 times the same thing
+% To do: - Maybe should create a function instead of copy pasting 6 times the same thing
+%        - Maybe replace elapsed time with actual time by adding initial_date
 
 % Semi-major axis
 figure()
@@ -142,4 +145,10 @@ hold off
 % 6. Sensitivity analysis of perturbed orbit
 % -------------------------------------
 
+sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
+inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
+time = general_functions.time_linspace(1, period, iterations_per_period_long, 7); % units: years (7)
+
+eccentricity_deviation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
+inclination_deviation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3
