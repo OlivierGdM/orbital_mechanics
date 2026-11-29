@@ -8,10 +8,10 @@
 % -------------------------------------
 iterations_per_period = 1000;
 
-mu_E = om_functions.astroConstants(13);
-J_2E = astroConstants(9);
-R_E = astroConstants(23);
-omega_E = 15.04 * (2*pi/360) / 3600;
+mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
+J_2E = astroConstants(9);                   % Earth's gravitational field constant
+R_E = astroConstants(23);                   % Earth's mean radius
+omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
 
 
@@ -43,8 +43,10 @@ cartesian_unperturbated = trajectories.compute_cartesian(cartesian_0, time, mu_E
 cartesian_perturbated = trajectories.compute_cartesian_J2(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
 
 % Calculate the corresponding ground track
-[~, ~, latitude_unperturbated, longitude_unperturbated] = trajectories.compute_ground_track(cartesian_unperturbated, 0, time, omega_E);
-[~, ~, latitude_perturbated, longitude_perturbated] = trajectories.compute_ground_track(cartesian_perturbated, 0, time, omega_E);
+greenwich_alpha_0 = 0; % Needs to be calculated using initial date or found somewhere
+
+[~, ~, latitude_unperturbated, longitude_unperturbated] = trajectories.compute_ground_track(cartesian_unperturbated, greenwich_alpha_0, time, omega_E);
+[~, ~, latitude_perturbated, longitude_perturbated] = trajectories.compute_ground_track(cartesian_perturbated, greenwich_alpha_0, time, omega_E);
 
 % Plot the ground track
 figure()
