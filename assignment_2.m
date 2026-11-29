@@ -9,7 +9,7 @@
 
 iterations_per_period = 1000;
 iterations_per_period_long = 50;
-diagram_resolution = 10;
+diagram_resolution = 3;
 
 mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
 J_2E = astroConstants(9);                   % Earth's gravitational field constant
@@ -145,10 +145,12 @@ hold off
 % 6. Sensitivity analysis of perturbed orbit
 % -------------------------------------
 
+analysis_length = 1; % Years
+
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-time = general_functions.time_linspace(1, period, iterations_per_period_long, 7); % units: years (7)
+time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7, month (6))
 
 eccentricity_deviation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
 inclination_deviation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3

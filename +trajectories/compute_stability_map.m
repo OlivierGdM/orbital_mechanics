@@ -24,7 +24,7 @@ function stability_map = compute_stability_map(sm_axis_window, inclination_windo
                 keplerian_0 = [sm_axis_window(k); eccentricity; inclination_window(l); 0; 0; 0];
                 keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu, J_2, R);
 
-                relative_deviation = keplerian_perturbed(:, element_id) - keplerian_0(element_id);
+                relative_deviation = keplerian_perturbed(element_id, :) - keplerian_0(element_id);
                 max_deviation = 100 * max(abs(relative_deviation)) / keplerian_0(element_id);
                 
                 stability_map(k, l) = max_deviation;
