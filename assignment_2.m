@@ -61,8 +61,8 @@ hold off
 % 3. Propagate the unperturbated and perturbated orbit using Gauss' planetary equations
 % -------------------------------------
 
-% keplerian_unperturbated = general_functions.compute_gauss(keplerian_0, time, mu_E);
-% keplerian_perturbated = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2E, R_E);
+keplerian_unperturbated = trajectories.compute_gauss(keplerian_0, time, mu_E);
+keplerian_perturbated = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2E, R_E);
 
 
 
