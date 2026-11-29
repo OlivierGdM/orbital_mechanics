@@ -4,8 +4,9 @@
 
 
 % -------------------------------------
-% Simulation parameters
+% Simulation parameters and physics constants
 % -------------------------------------
+
 iterations_per_period = 1000;
 
 mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
@@ -31,7 +32,7 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 % 2. Ground track
 % -------------------------------------
 
-% Propagate the unperturbated and perturbated orbit in cartesian coordinates
+% Propagate the unperturbed and perturbed orbit in cartesian coordinates
 propagation_time = 10; % days (unit=5) % To be adjusted to more adequate time if needed
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3);
 
@@ -39,30 +40,30 @@ time = general_functions.time_linspace(propagation_time, period, iterations_per_
 
 cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
 
-cartesian_unperturbated = trajectories.compute_cartesian(cartesian_0, time, mu_E);
-cartesian_perturbated = trajectories.compute_cartesian_J2(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
+cartesian_unperturbed = trajectories.compute_cartesian(cartesian_0, time, mu_E);
+cartesian_perturbed = trajectories.compute_cartesian_J2(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
 
 % Calculate the corresponding ground track
 greenwich_alpha_0 = 0; % Needs to be calculated using initial date or found somewhere
 
-[~, ~, latitude_unperturbated, longitude_unperturbated] = trajectories.compute_ground_track(cartesian_unperturbated, greenwich_alpha_0, time, omega_E);
-[~, ~, latitude_perturbated, longitude_perturbated] = trajectories.compute_ground_track(cartesian_perturbated, greenwich_alpha_0, time, omega_E);
+[~, ~, latitude_unperturbed, longitude_unperturbed] = trajectories.compute_ground_track(cartesian_unperturbed, greenwich_alpha_0, time, omega_E);
+[~, ~, latitude_perturbed, longitude_perturbed] = trajectories.compute_ground_track(cartesian_perturbed, greenwich_alpha_0, time, omega_E);
 
 % Plot the ground track
 figure()
-general_functions.plot_ground_track(latitude_unperturbated, longitude_unperturbated)
+general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed)
 hold on
-general_functions.plot_ground_track(latitude_perturbated, longitude_perturbated)
+general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed)
 hold off
 
 
 
 % -------------------------------------
-% 3. Propagate the unperturbated and perturbated orbit using Gauss' planetary equations
+% 3. Propagate the unperturbed and perturbed orbit using Gauss' planetary equations
 % -------------------------------------
 
-keplerian_unperturbated = trajectories.compute_gauss(keplerian_0, time, mu_E);
-keplerian_perturbated = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2E, R_E);
+keplerian_unperturbed = trajectories.compute_gauss(keplerian_0, time, mu_E);
+keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2E, R_E);
 
 
 
@@ -70,17 +71,75 @@ keplerian_perturbated = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J
 % 4. Plot the history of the keplerian elements
 % -------------------------------------
 
+% To do: Maybe should create a function instead of copy pasting 6 times the same thing
+
+% Semi-major axis
+figure()
+plot(time, keplerian_unperturbed(1, :))
+hold on
+plot(time, keplerian_perturbed(1, :))
+hold off
+xlabel('Elapsed time (s)'); 
+ylabel('Semi-major axis (km)'); 
+title('Comparison of the semi-major axis evolution over time');
+
+% Eccentricity
+figure()
+plot(time, keplerian_unperturbed(2, :))
+hold on
+plot(time, keplerian_perturbed(2, :))
+hold off
+xlabel('Elapsed time (s)'); 
+ylabel('Eccentricity'); 
+title('Comparison of the eccentricity evolution over time');
+
+% Inclination
+figure()
+plot(time, keplerian_unperturbed(3, :))
+hold on
+plot(time, keplerian_perturbed(3, :))
+hold off
+xlabel('Elapsed time (s)'); 
+ylabel('Eccentricity (rad)'); 
+title('Comparison of the inclination evolution over time');
+
+% Right ascension of the ascending node
+figure()
+plot(time, keplerian_unperturbed(3, :))
+hold on
+plot(time, keplerian_perturbed(3, :))
+hold off
+xlabel('Elapsed time (s)'); 
+ylabel('RAAN (rad)'); 
+title('Comparison of the right ascension of the ascending node evolution over time');
+
+% Argument of pericentre
+figure()
+plot(time, keplerian_unperturbed(3, :))
+hold on
+plot(time, keplerian_perturbed(3, :))
+hold off
+xlabel('Elapsed time (s)'); 
+ylabel('Argument of pericentre (rad)'); 
+title('Comparison of the argument of pericentre evolution over time');
+
 
 
 % -------------------------------------
 % 5. Plot the evolution of the orbit
 % -------------------------------------
 
+% To do: needs refining by gradualy changing colour of perturbed trajectory to see the evolution of time 
 figure()
-general_functions.plot_orbit(cartesian_unperturbated, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true)
+general_functions.plot_orbit(cartesian_unperturbed, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true)
 hold on
-general_functions.plot_orbit(cartesian_perturbated)
+general_functions.plot_orbit(cartesian_perturbed)
 hold off
 
+
+
+% -------------------------------------
+% 6. Sensitivity analysis of perturbed orbit
+% -------------------------------------
 
 
