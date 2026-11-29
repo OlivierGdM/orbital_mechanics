@@ -6,7 +6,6 @@
 % -------------------------------------
 % Simulation parameters
 % -------------------------------------
-total_periods = 1;
 iterations_per_period = 1000;
 
 mu_E = om_functions.astroConstants(13);
@@ -48,6 +47,7 @@ cartesian_perturbated = trajectories.compute_cartesian_J2(cartesian_0, time, mu_
 [~, ~, latitude_perturbated, longitude_perturbated] = trajectories.compute_ground_track(cartesian_perturbated, 0, time, omega_E);
 
 % Plot the ground track
+figure()
 general_functions.plot_ground_track(latitude_unperturbated, longitude_unperturbated)
 hold on
 general_functions.plot_ground_track(latitude_perturbated, longitude_perturbated)
@@ -58,5 +58,27 @@ hold off
 % -------------------------------------
 % 3. Propagate the unperturbated and perturbated orbit using Gauss' planetary equations
 % -------------------------------------
+
+% keplerian_unperturbated = general_functions.compute_gauss(keplerian_0, time, mu_E);
+% keplerian_perturbated = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2E, R_E);
+
+
+
+% -------------------------------------
+% 4. Plot the history of the keplerian elements
+% -------------------------------------
+
+
+
+% -------------------------------------
+% 5. Plot the evolution of the orbit
+% -------------------------------------
+
+figure()
+general_functions.plot_orbit(cartesian_unperturbated, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true)
+hold on
+general_functions.plot_orbit(cartesian_perturbated)
+hold off
+
 
 
