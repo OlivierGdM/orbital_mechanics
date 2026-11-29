@@ -1,17 +1,17 @@
 function cartesian = kepler2cartesian(kepler, mu)
     % kepler = [a; e; inclination; raan; arg_pericentre; position];
     sm_axis = kepler(1, :);
-    excentricity = kepler(2, :);
+    eccentricity = kepler(2, :);
     inclination = kepler(3, :);
     raan = kepler(4, :);
     arg_pericentre = kepler(5, :);
     position = kepler(6, :);
 
-    h = nthroot(mu * sm_axis .* (1 - excentricity.^2), 2);
+    h = nthroot(mu * sm_axis .* (1 - eccentricity.^2), 2);
 
     % Coordinates in perifocal frame
-    r_perifocal = (h.^2/mu ./ (1 + excentricity .* cos(position))) .* [cos(position); sin(position); zeros(size(position))];
-    v_perifocal = (mu ./ h) .* [-sin(position); excentricity + cos(position); zeros(size(position))];
+    r_perifocal = (h.^2/mu ./ (1 + eccentricity .* cos(position))) .* [cos(position); sin(position); zeros(size(position))];
+    v_perifocal = (mu ./ h) .* [-sin(position); eccentricity + cos(position); zeros(size(position))];
 
     % Functions for creating a rotation matrix
     rotx = @(t) [1 0 0; 0 cos(t) sin(t); 0 -sin(t) cos(t)];

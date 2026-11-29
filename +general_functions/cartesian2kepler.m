@@ -14,7 +14,7 @@ function kepler = cartesian2kepler(cartesian, mu)
     % Semi-major axis
     a = -mu / (v(1)^2 - 2*mu/ r(1));
     
-    % Excentricity
+    % eccentricity
     e_vec = cross(v_vec, h_vec)/mu - r_vec./r;
     e = vecnorm(e_vec) ;
     
