@@ -37,11 +37,18 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 % 2. Ground track
 % -------------------------------------
 
-% Propagate the unperturbed and perturbed orbit in cartesian coordinates
-period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3);
+% To do:
+% - Decide on the best display times for the plots
+% - Make plots more beautiful
 
-propagation_time = 1; % days (unit=5) % To be adjusted to more adequate value for comparing cartesian and gaussian propagation
-time = general_functions.time_linspace(propagation_time, period, iterations_per_period, 5); % units: periods (1), days (5) 
+% Orbit period
+period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); %s
+
+displayed_times = [period, 10*period, 60*period];
+
+% Propagate the unperturbed and perturbed orbit in cartesian coordinates for the longest display time possible
+propagation_time = max(displayed_times); 
+time = general_functions.time_linspace(propagation_time, period, iterations_per_period, 2); % units: seconds (2)
 
 cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
 
@@ -54,12 +61,15 @@ greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or fou
 [~, ~, latitude_unperturbed, longitude_unperturbed] = trajectories.compute_ground_track(cartesian_unperturbed, greenwich_alpha_0, time, omega_E);
 [~, ~, latitude_perturbed, longitude_perturbed] = trajectories.compute_ground_track(cartesian_perturbed, greenwich_alpha_0, time, omega_E);
 
-% Plot the ground track
-figure()
-general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed)
-hold on
-general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed)
-hold off
+% Plot the ground track limited to each relevant time chosen
+for k = 1:size(displayed_times, 2)
+    max_index = ceil(displayed_times(k) / period * iterations_per_period);
+    figure()
+    general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed, max_index=max_index, plot_earth=true, color='r')
+    hold on
+    general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed, max_index=max_index, color='g')
+    hold off
+end
 
 
 
