@@ -16,6 +16,9 @@ J_2E = astroConstants(9);                   % Earth's gravitational field consta
 R_E = astroConstants(23);                   % Earth's mean radius
 omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
+c_D = 2.1;                                  % Coefficient of drag 
+A_M = 0.014707;                             % Area over mass ratio (m^2/kg)
+
 
 
 % -------------------------------------
@@ -37,7 +40,7 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 % Propagate the unperturbed and perturbed orbit in cartesian coordinates
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3);
 
-propagation_time = 10; % days (unit=5) % To be adjusted to more adequate value for comparing cartesian and gaussian propagation
+propagation_time = 1; % days (unit=5) % To be adjusted to more adequate value for comparing cartesian and gaussian propagation
 time = general_functions.time_linspace(propagation_time, period, iterations_per_period, 5); % units: periods (1), days (5) 
 
 cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
@@ -73,13 +76,16 @@ keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2
 % 4. Plot the history of the keplerian elements
 % -------------------------------------
 
-% To do:- Maybe should create a function instead of copy pasting 6 times the same thing
+% To do:- Refine plots
+%       - Maybe should create a function instead of copy pasting 6 times the same thing
 %       - Maybe replace elapsed time with actual time by adding initial_date or convert to other time unit (days or periods)
 %       - Convert chad radians to virgin degrees 
 
+keplerian_from_cartesian_perturbed = general_functions.cartesian2kepler(cartesian_perturbed, mu_E);
+
 % Semi-major axis
 figure()
-plot(time, cartesian_perturbed(1, :))
+plot(time, keplerian_from_cartesian_perturbed(1, :))
 hold on
 plot(time, keplerian_perturbed(1, :))
 hold off
@@ -89,7 +95,7 @@ title('Comparison of the semi-major axis evolution over time');
 
 % Eccentricity
 figure()
-plot(time, cartesian_perturbed(2, :))
+plot(time, keplerian_from_cartesian_perturbed(2, :))
 hold on
 plot(time, keplerian_perturbed(2, :))
 hold off
@@ -99,7 +105,7 @@ title('Comparison of the eccentricity evolution over time');
 
 % Inclination
 figure()
-plot(time, cartesian_perturbed(3, :))
+plot(time, keplerian_from_cartesian_perturbed(3, :))
 hold on
 plot(time, keplerian_perturbed(3, :))
 hold off
@@ -109,7 +115,7 @@ title('Comparison of the inclination evolution over time');
 
 % Right ascension of the ascending node
 figure()
-plot(time, cartesian_perturbed(4, :))
+plot(time, keplerian_from_cartesian_perturbed(4, :))
 hold on
 plot(time, keplerian_perturbed(4, :))
 hold off
@@ -119,7 +125,7 @@ title('Comparison of the right ascension of the ascending node evolution over ti
 
 % Argument of pericentre
 figure()
-plot(time, cartesian_perturbed(5, :))
+plot(time, keplerian_from_cartesian_perturbed(5, :))
 hold on
 plot(time, keplerian_perturbed(5, :))
 hold off
@@ -146,14 +152,14 @@ hold off
 % 6. Sensitivity analysis of perturbed orbit
 % -------------------------------------
 
-% Long to calculate. To speed up testing, comment out the whole section
+% Long to calculate. To speed up testing, comment out the whole section or change to other unit
 
 analysis_length = 1; % Years
 
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7, month (6))
+time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7, month (6))
 
 eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
 inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3
