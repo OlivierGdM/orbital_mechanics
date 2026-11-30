@@ -13,18 +13,20 @@ function out = compute_cartesian_J2(cartesian_0, time, mu, J_2, R)
     %}
 
     % Trajectory differential equation
-    function Y_p = ode_2bp(~, Y, mu, J_2, R)
-        r = Y(1:3);
-        v = Y(4:6);
-        rnorm = norm(r);
+    function cartesian_p = ode_2bp(~, cartesian, mu, J_2, R)
+        x = cartesian(1);
+        y = cartesian(2);
+        z = cartesian(3);
+        v = cartesian(4:6);
+        r = norm(cartesian(1:3));
         
-        aJ_2 = [r(1)*(5*r(3)^2/rnorm^2 - 1);
-                r(2)*(5*r(3)^2/rnorm^2 - 1);
-                r(3)*(5*r(3)^2/rnorm^2 - 3)];
-    
-        aJ_2 = 3/2 * J_2 * mu * R^2 /rnorm^5 * aJ_2;
+        perturbation_J_2 = 3*J_2*mu*R^2 /(2*r^5) *[x*(5*z^2/r^2 - 1); 
+                                                   y*(5*z^2/r^2 - 1); 
+                                                   z*(5*z^2/r^2 - 3)];
+
+        v_p = -mu / r^3 * [x; y; z];
         
-        Y_p = [v; -mu / rnorm^3 * r + aJ_2];
+        cartesian_p = [v; v_p + perturbation_J_2];
     end
     
     % Compute trajectory

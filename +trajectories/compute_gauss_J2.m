@@ -50,7 +50,7 @@ function out = compute_gauss_J2(keplerian_0, time, mu, J_2, R)
         f_z = perturbations_orbital(3);
 
         % Compute derivatives with perturbations (Gauss' equation)
-        a_p = 2*h*a / (mu*(1 - e^2)) * (e*sin(pos)*f_r + (1 + e*cos(pos))*f_t) ;
+        a_p = 2*h*a / (mu*(1 - e^2)) * (e*sin(pos)*f_r + (1 + e*cos(pos))*f_t);
         e_p = h*( sin(pos)*f_r + (cos(pos) + (e + cos(pos))/(1 + e*cos(pos)) )*f_t ) / mu;
         inc_p = cos(arg_peri + pos)*r*f_z / h;
         raan_p = sin(arg_peri + pos)*r*f_z / (h*sin(inc));

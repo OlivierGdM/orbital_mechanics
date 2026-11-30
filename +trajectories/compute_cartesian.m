@@ -11,10 +11,10 @@ function out = compute_cartesian(cartesian_0, time, mu)
     %}
 
     % Trajectory differential equation
-    function Y_p = ode_2bp(~, Y, mu)
-        r = Y(1:3);
-        v = Y(4:6);
-        Y_p = [v; -mu / norm(r)^3 * r];
+    function cartesian_p = ode_2bp(~, cartesian, mu)
+        r = cartesian(1:3);
+        v = cartesian(4:6);
+        cartesian_p = [v; -mu / norm(r)^3 * r];
     end
     
     % Compute trajectory
