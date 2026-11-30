@@ -151,9 +151,9 @@ title('Comparison of the argument of pericentre evolution over time');
 
 % To do: needs refining by gradualy changing colour of perturbed trajectory to see the evolution of time 
 figure()
-general_functions.plot_orbit(cartesian_unperturbed, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true)
+general_functions.plot_orbit(cartesian_unperturbed, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true, color='r')
 hold on
-general_functions.plot_orbit(cartesian_perturbed)
+general_functions.plot_orbit(cartesian_perturbed, color='g')
 hold off
 
 

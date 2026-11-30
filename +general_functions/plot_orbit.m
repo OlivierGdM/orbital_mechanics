@@ -7,21 +7,18 @@ function plot_orbit(cartesian, options)
         options.iterations_per_period (1, 1) double {mustBeInteger}
         options.plot_earth (1, 1) logical = false
         options.plot_sun (1, 1) logical = false
-        options.color
+        options.line_style string = '-'
+        options.color string = 'b'
     end
 
     % Calculate the filter depending on options
-    has_max_index = isfield(options, 'max_index');
-    has_displayed_periods = isfield(options, 'displayed_periods') && isfield(options, 'iterations_per_period');
-
-    if ~has_max_index
+    if ~isfield(options, 'max_index')
         options.max_index = size(cartesian, 2);
     end
-    if ~has_displayed_periods
+    if ~(isfield(options, 'displayed_periods') && isfield(options, 'iterations_per_period'))
         options.displayed_periods = size(cartesian, 2);
         options.iterations_per_period = 1;
     end
-
     display_filter = min([size(cartesian, 2), options.max_index, options.displayed_periods*options.iterations_per_period]);
 
     % Plot the Earth
@@ -62,7 +59,7 @@ function plot_orbit(cartesian, options)
     end
 
     % Plot the trajectory
-    plot3(cartesian(1, 1:display_filter), cartesian(2, 1:display_filter), cartesian(3, 1:display_filter), '-');
+    plot3(cartesian(1, 1:display_filter), cartesian(2, 1:display_filter), cartesian(3, 1:display_filter), LineStyle=options.line_style, Color=options.color);
     xlabel('X (km)'); 
     ylabel('Y (km)'); 
     zlabel('Z (km)');
