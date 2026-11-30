@@ -9,7 +9,7 @@
 
 iterations_per_period = 1000;
 iterations_per_period_long = 50;
-diagram_resolution = 3;
+diagram_resolution = 15;
 
 mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
 J_2E = astroConstants(9);                   % Earth's gravitational field constant
@@ -35,9 +35,9 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 % -------------------------------------
 
 % Propagate the unperturbed and perturbed orbit in cartesian coordinates
-propagation_time = 10; % days (unit=5) % To be adjusted to more adequate time if needed
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3);
 
+propagation_time = 10; % days (unit=5) % To be adjusted to more adequate value for comparing cartesian and gaussian propagation
 time = general_functions.time_linspace(propagation_time, period, iterations_per_period, 5); % units: periods (1), days (5) 
 
 cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
@@ -73,12 +73,13 @@ keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2
 % 4. Plot the history of the keplerian elements
 % -------------------------------------
 
-% To do: - Maybe should create a function instead of copy pasting 6 times the same thing
-%        - Maybe replace elapsed time with actual time by adding initial_date
+% To do:- Maybe should create a function instead of copy pasting 6 times the same thing
+%       - Maybe replace elapsed time with actual time by adding initial_date or convert to other time unit (days or periods)
+%       - Convert chad radians to virgin degrees 
 
 % Semi-major axis
 figure()
-plot(time, keplerian_unperturbed(1, :))
+plot(time, cartesian_perturbed(1, :))
 hold on
 plot(time, keplerian_perturbed(1, :))
 hold off
@@ -88,7 +89,7 @@ title('Comparison of the semi-major axis evolution over time');
 
 % Eccentricity
 figure()
-plot(time, keplerian_unperturbed(2, :))
+plot(time, cartesian_perturbed(2, :))
 hold on
 plot(time, keplerian_perturbed(2, :))
 hold off
@@ -98,7 +99,7 @@ title('Comparison of the eccentricity evolution over time');
 
 % Inclination
 figure()
-plot(time, keplerian_unperturbed(3, :))
+plot(time, cartesian_perturbed(3, :))
 hold on
 plot(time, keplerian_perturbed(3, :))
 hold off
@@ -108,9 +109,9 @@ title('Comparison of the inclination evolution over time');
 
 % Right ascension of the ascending node
 figure()
-plot(time, keplerian_unperturbed(3, :))
+plot(time, cartesian_perturbed(4, :))
 hold on
-plot(time, keplerian_perturbed(3, :))
+plot(time, keplerian_perturbed(4, :))
 hold off
 xlabel('Elapsed time (s)'); 
 ylabel('RAAN (rad)'); 
@@ -118,9 +119,9 @@ title('Comparison of the right ascension of the ascending node evolution over ti
 
 % Argument of pericentre
 figure()
-plot(time, keplerian_unperturbed(3, :))
+plot(time, cartesian_perturbed(5, :))
 hold on
-plot(time, keplerian_perturbed(3, :))
+plot(time, keplerian_perturbed(5, :))
 hold off
 xlabel('Elapsed time (s)'); 
 ylabel('Argument of pericentre (rad)'); 
@@ -145,6 +146,8 @@ hold off
 % 6. Sensitivity analysis of perturbed orbit
 % -------------------------------------
 
+% Long to calculate. To speed up testing, comment out the whole section
+
 analysis_length = 1; % Years
 
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
@@ -152,5 +155,38 @@ inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_re
 
 time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7, month (6))
 
-eccentricity_deviation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
-inclination_deviation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3
+eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
+inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3
+
+% Plot the stability maps
+figure()
+tiles = tiledlayout(1,2);
+
+% Eccentricity variations
+nexttile
+e_map = imagesc(sm_axis_window, inclination_window, eccentricity_variation);
+% set(e_map, 'AlphaData', ~isnan(eccentricity_variation))  % Make NaN cells transparent
+axis xy
+colormap(gca, 'parula')
+colorbar
+% clim([0, 100])
+xlabel('Initial semi-major axis'); 
+ylabel('Initial inclination');
+title('Eccentricity variations');
+
+% Inclination variations
+nexttile
+i_map = imagesc(sm_axis_window, inclination_window, inclination_variation);
+% set(i_map, 'AlphaData', ~isnan(inclination_variation))  % Make NaN cells transparent
+axis xy
+colorbar
+% clim([0, 100])
+xlabel('Initial semi-major axis'); 
+ylabel('Initial inclination'); 
+title('Inclination variations');
+
+
+
+% -------------------------------------
+% 7. Filtering of high frequencies
+% -------------------------------------
