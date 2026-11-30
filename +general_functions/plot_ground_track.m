@@ -10,11 +10,11 @@ function plot_ground_track(latitude, longitude, options)
         options.color string = 'g'
     end
 
-    % Compute the index limit for the plot
+    % Calculate the filter depending on options
     if ~isfield(options, 'max_index')
         options.max_index = size(latitude, 2);
     end
-    if ~(isfield(options, 'displayed_periods') & isfield(options, 'iterations_per_period'))
+    if ~(isfield(options, 'displayed_periods') && isfield(options, 'iterations_per_period'))
         options.displayed_periods = size(latitude, 2);
         options.iterations_per_period = 1;
     end
