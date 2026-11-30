@@ -40,13 +40,13 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 % To do:
 % - Decide on the best display times for the plots
 % - Make plots more beautiful
+% - Refine plot presentation (title, etc.)
 
-% Orbit period
-period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); %s
+period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); % seconds
 
 displayed_times = [period, 10*period, 60*period];
 
-% Propagate the unperturbed and perturbed orbit in cartesian coordinates for the longest display time possible
+% Propagate the unperturbed and perturbed orbit in cartesian coordinates, once, for the longest display time possible
 propagation_time = max(displayed_times); 
 time = general_functions.time_linspace(propagation_time, period, iterations_per_period, 2); % units: seconds (2)
 
@@ -74,7 +74,7 @@ end
 
 
 % -------------------------------------
-% 3. Propagate the unperturbed and perturbed orbit using Gauss' planetary equations
+% 3. Propagate the unperturbed and perturbed orbit using Gauss' planetary equations, once, for the longest display time possible
 % -------------------------------------
 
 keplerian_unperturbed = trajectories.compute_gauss(keplerian_0, time, mu_E);
@@ -86,10 +86,17 @@ keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2
 % 4. Plot the history of the keplerian elements
 % -------------------------------------
 
-% To do:- Refine plots
-%       - Maybe should create a function instead of copy pasting 6 times the same thing
-%       - Maybe replace elapsed time with actual time by adding initial_date or convert to other time unit (days or periods)
-%       - Convert chad radians to virgin degrees 
+% To do:
+% - Refine plots
+% - Maybe should create a function instead of copy pasting 6 times the same thing 
+% - Maybe replace elapsed time with actual time by adding initial_date or convert to other time unit (days or periods)
+% - Think about limiting the plots in time, if needed, using the previously defined displayed_times
+% - Convert chad radians to virgin degrees 
+% - Calculate the relative error between the two propagation modes
+% - Calculate the computational time difference between the two
+% - Eventually find other criteria for comparing the two
+% - Refine plots presentation (title, etc.)
+
 
 keplerian_from_cartesian_perturbed = general_functions.cartesian2kepler(cartesian_perturbed, mu_E);
 
@@ -149,7 +156,10 @@ title('Comparison of the argument of pericentre evolution over time');
 % 5. Plot the evolution of the orbit
 % -------------------------------------
 
-% To do: needs refining by gradualy changing colour of perturbed trajectory to see the evolution of time 
+% To do:
+% - needs refining by gradualy changing colour of perturbed trajectory to see the evolution of time 
+% - Refine plot presentation (title, etc.)
+
 figure()
 general_functions.plot_orbit(cartesian_unperturbed, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true, color='r')
 hold on
@@ -164,12 +174,15 @@ hold off
 
 % Long to calculate. To speed up testing, comment out the whole section or change to other unit
 
-analysis_length = 1; % Years
+% To do:
+% - Refine plot presentation (title, etc.)
+
+analysis_length = 1;
 
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7, month (6))
+time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), periods (1)
 
 eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
 inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3
@@ -181,7 +194,8 @@ tiles = tiledlayout(1,2);
 % Eccentricity variations
 nexttile
 e_map = imagesc(sm_axis_window, inclination_window, eccentricity_variation);
-% set(e_map, 'AlphaData', ~isnan(eccentricity_variation))  % Make NaN cells transparent
+set(e_map, 'AlphaData', ~isnan(eccentricity_variation)) % Make NaN cells transparent
+set(gca, 'Color', 'k');                                 % Make background black
 axis xy
 colormap(gca, 'parula')
 colorbar
@@ -193,7 +207,8 @@ title('Eccentricity variations');
 % Inclination variations
 nexttile
 i_map = imagesc(sm_axis_window, inclination_window, inclination_variation);
-% set(i_map, 'AlphaData', ~isnan(inclination_variation))  % Make NaN cells transparent
+set(i_map, 'AlphaData', ~isnan(inclination_variation))  % Make NaN cells transparent
+set(gca, 'Color', 'k');                                 % Make background black
 axis xy
 colorbar
 % clim([0, 100])
@@ -206,3 +221,5 @@ title('Inclination variations');
 % -------------------------------------
 % 7. Filtering of high frequencies
 % -------------------------------------
+
+% To do
