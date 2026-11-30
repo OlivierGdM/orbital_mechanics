@@ -43,7 +43,7 @@ function mjd = date2mjd(date)
 %
 % -------------------------------------------------------------------------
 
-mjd = date2jd(date) - 2400000.5;
+mjd = time_conversion.date2jd(date) - 2400000.5;
 
 
 return
