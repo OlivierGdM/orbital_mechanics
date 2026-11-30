@@ -1,5 +1,30 @@
 function plot_ground_track(latitude, longitude, options)
-% plots a single ground track
+    % plot_ground_track - Function to plot a provided ground track 
+    %
+    % PROTOTYPE:
+    % plot_ground_track(latitude, longitude)
+    % plot_ground_track(latitude, longitude, plot_earth=true)
+    % plot_ground_track(latitude, longitude, displayed_periods=1, iterations_per_period=1000, color='r')
+    %
+    % INPUT:
+    % latitude [1xN]  - List of latitudes to be plotted [deg]
+    % longitude [1xN] - List of longitudes to be plotted [deg]
+    % options         - plot_ground_track options:
+    %                       max_index             - integer, maximum index of latitude and longitude to plot 
+    %                       displayed_periods     - integer, number of periods to plot; to be used with iterations_per_period
+    %                       iterations_per_period - integer, number of iterations calculated at each period; to be used with displayed_periods
+    %                       plot_earth            - logical, to display the background of the earth
+    %                       color                 - string, color of the plotted ground track
+    %
+    % OUTPUT:
+    % None
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
+
     arguments
         latitude
         longitude

@@ -1,4 +1,30 @@
 function plot_orbit(cartesian, options)
+    % plot_orbit - Function to plot a provided orbital trajectory in cartesian coordinates
+    %
+    % PROTOTYPE:
+    % plot_ground_track(cartesians)
+    % plot_ground_track(cartesians, plot_earth=true)
+    % plot_ground_track(cartesians, displayed_periods=1, iterations_per_period=1000, color='r')
+    %
+    % INPUT:
+    % cartesian [6xN] - List of cartesian coordinates of the object, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    % options         - plot_ground_track options:
+    %                       max_index             - integer, maximum index of latitude and longitude to plot 
+    %                       displayed_periods     - integer, number of periods to plot; to be used with iterations_per_period
+    %                       iterations_per_period - integer, number of iterations calculated at each period; to be used with displayed_periods
+    %                       plot_earth            - logical, to display a 1:1 representation of the earth in (0, 0)
+    %                       plot_sun              - logical, to display a 10:1 representation of the sun in (0, 0)
+    %                       line_style            - string, linestyle of the trajectory
+    %                       color                 - string, color of the plotted ground track
+    %
+    % OUTPUT:
+    % None
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
 
     arguments
         cartesian

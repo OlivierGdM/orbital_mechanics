@@ -1,4 +1,24 @@
 function cartesian = kepler2cartesian(kepler, mu)
+    % kepler2cartesian - Function to convert cartesian coordinates into keplerian elements coordinates 
+    %
+    % PROTOTYPE:
+    % cartesian_0 = kepler2cartesian(kepler_0, mu_E);
+    % certesian_list = kepler2cartesian(kepler_list, mu_E);
+    %
+    % INPUT:
+    % kepler [6xN] - List of keplerian elements coordinates, with each column being a coordinate vector 
+    %                [sm_axis; eccentricity; inclination; raan; arg_pericentre; position], [L; 0; rad; rad; rad; rad]
+    % mu [1]       - Gravitational parameter of the body [L^3/T^2]
+    %
+    % OUTPUT:
+    % cartesian [6xN] - List of cartesian coordinates of the object, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
+
     % kepler = [a; e; inclination; raan; arg_pericentre; position];
     sm_axis = kepler(1, :);
     eccentricity = kepler(2, :);
