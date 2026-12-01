@@ -25,7 +25,7 @@ function stability_map = compute_stability_map(sm_axis_window, inclination_windo
                 keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu, J_2, R);
 
                 relative_variation = keplerian_perturbed(element_id, :) - keplerian_0(element_id);
-                max_variation = 100 * max(abs(relative_variation)) / keplerian_0(element_id);
+                max_variation = 100 * max(abs(relative_variation)) / keplerian_0(element_id); % calculated in percentage 
                 
                 stability_map(k, l) = max_variation;
             end
