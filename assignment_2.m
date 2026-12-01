@@ -53,7 +53,7 @@ time = general_functions.time_linspace(propagation_time, period, iterations_per_
 cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
 
 cartesian_unperturbed = trajectories.compute_cartesian(cartesian_0, time, mu_E);
-cartesian_perturbed = trajectories.compute_cartesian_J2(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
+cartesian_perturbed = trajectories.compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
 
 % Calculate the corresponding ground track
 greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or found somewhere

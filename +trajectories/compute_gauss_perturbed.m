@@ -1,4 +1,4 @@
-function out = compute_gauss_J2(keplerian_0, time, mu, J_2, R)
+function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, cD)
     %{Function that provides the trajectory and ground track of a satellite 
     % given its body of reference and the initial condition. 
     % 
@@ -14,7 +14,7 @@ function out = compute_gauss_J2(keplerian_0, time, mu, J_2, R)
     %}
 
     % Gauss equations
-    function kepler_p = ode_gauss_J2(~, kepler, mu, J_2, R)
+    function kepler_p = ode_gauss_J2(~, kepler, mu, J_2, R, surface_mass, cD)
         a = kepler(1);
         e = kepler(2);
         inc = kepler(3); 
@@ -33,17 +33,64 @@ function out = compute_gauss_J2(keplerian_0, time, mu, J_2, R)
         rot_cardinal_orbital = rotz(arg_peri + pos) * rotx(inc) * rotz(raan);
 
         % Get cartesian coordinates
-        cartesian = rot_cardinal_orbital' *[r; 0; 0];
+        cartesian = kepler2cartisian(kepler, mu);
         x = cartesian(1);
         y = cartesian(2);
         z = cartesian(3);
+        v = cartesian(4:6);
+
+        % altitude of the satellite 
+        height = r - R; 
+
+        % initial conditions for different altitude of the exponential
+        % model of the density variation 
+
+        rho_variation_matrix = [100  5.297e-7   5.877
+            110  9.661e-8   7.263
+            120  2.438e-8   9.473
+            130  8.484e-9  12.636
+            140  3.845e-9  16.149
+            150  2.070e-9  22.523
+            180  5.464e-10 29.740
+            200  2.789e-10 37.105
+            250  7.248e-11 45.546
+            300  2.418e-11 53.628
+            350  9.518e-12 53.298
+            400  3.725e-12 58.515
+            450  1.585e-12 60.828
+            500  6.967e-13 63.822
+            600  1.454e-13 71.835
+            700  3.614e-14 88.667 ];
+
+        for i = 1:15 % numbers of rows
+            if rho_variation_matrix(i, 1)<= height && rho_variation_matrix(i+1, 1)>= height
+                height0 = rho_variation_matrix(i, 1);
+                rho0 = rho_variation_matrix(i, 2);
+                H = rho_variation_matrix(i, 3);
+            elseif height > 700
+                height0 = rho_variation_matrix(end, 1);
+                rho0 = rho_variation_matrix(end, 2);
+                H = rho_variation_matrix(end, 3);
+            end
+        end 
+
+        % In the cicle we don't have evaluated the values for altitudes
+        % lower than 100 km, this is because in this case we are in the
+        % atmosphere of the Earth and the satellite is in a return phase.
+
+        rho = rho0*exp(-(h-height0)/H);
+
+        % relative velocity between the s/c and the Earth rotation 
+        v_rel = v - cross([0 0 We]', r);
+
+        perturbation_air_drag = -0.5* cD * (surface_mass) * rho * norm(v_rel)*v_rel *1e3; % acceleration 
 
         % Calculate the perturbations in cartesians and rotate them in the orbital frame 
         perturbation_J_2 = 3*J_2*mu*R^2 /(2*r^5) *[x*(5*z^2/r^2 - 1); 
                                                    y*(5*z^2/r^2 - 1); 
                                                    z*(5*z^2/r^2 - 3)];
 
-        perturbations_orbital = rot_cardinal_orbital * perturbation_J_2;
+        perturbations_orbital = rot_cardinal_orbital * (perturbation_J_2 + perturbation_air_drag);
 
         f_r = perturbations_orbital(1);
         f_t = perturbations_orbital(2);
@@ -62,7 +109,7 @@ function out = compute_gauss_J2(keplerian_0, time, mu, J_2, R)
     
     % Integrate the differential equation
     options = odeset( 'RelTol', 1e-13, 'AbsTol', 1e-14);
-    [~, keplerian] = ode113(@(t, y) ode_gauss_J2(t, y, mu, J_2, R), time, keplerian_0, options);
+    [~, keplerian] = ode113(@(t, y) ode_gauss_J2(t, y, mu, J_2, R, surface_mass, cD), time, keplerian_0, options);
 
     out = keplerian';
 end
