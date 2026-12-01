@@ -1,4 +1,30 @@
 function plot_orbit(cartesian, options)
+    % plot_orbit - Function to plot a provided orbital trajectory in cartesian coordinates
+    %
+    % PROTOTYPE:
+    % plot_ground_track(cartesians)
+    % plot_ground_track(cartesians, plot_earth=true)
+    % plot_ground_track(cartesians, displayed_periods=1, iterations_per_period=1000, color='r')
+    %
+    % INPUT:
+    % cartesian [6xN] - List of cartesian coordinates of the object, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    % options         - plot_ground_track options:
+    %                       max_index             - integer, maximum index of latitude and longitude to plot 
+    %                       displayed_periods     - integer, number of periods to plot; to be used with iterations_per_period
+    %                       iterations_per_period - integer, number of iterations calculated at each period; to be used with displayed_periods
+    %                       plot_earth            - logical, to display a 1:1 representation of the earth in (0, 0)
+    %                       plot_sun              - logical, to display a 10:1 representation of the sun in (0, 0)
+    %                       line_style            - string, linestyle of the trajectory
+    %                       color                 - string, color of the plotted ground track
+    %
+    % OUTPUT:
+    % None
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
 
     arguments
         cartesian
@@ -7,21 +33,18 @@ function plot_orbit(cartesian, options)
         options.iterations_per_period (1, 1) double {mustBeInteger}
         options.plot_earth (1, 1) logical = false
         options.plot_sun (1, 1) logical = false
-        options.color
+        options.line_style string = '-'
+        options.color string = 'b'
     end
 
     % Calculate the filter depending on options
-    has_max_index = isfield(options, 'max_index');
-    has_displayed_periods = isfield(options, 'displayed_periods') && isfield(options, 'iterations_per_period');
-
-    if ~has_max_index
+    if ~isfield(options, 'max_index')
         options.max_index = size(cartesian, 2);
     end
-    if ~has_displayed_periods
+    if ~(isfield(options, 'displayed_periods') && isfield(options, 'iterations_per_period'))
         options.displayed_periods = size(cartesian, 2);
         options.iterations_per_period = 1;
     end
-
     display_filter = min([size(cartesian, 2), options.max_index, options.displayed_periods*options.iterations_per_period]);
 
     % Plot the Earth
@@ -62,7 +85,7 @@ function plot_orbit(cartesian, options)
     end
 
     % Plot the trajectory
-    plot3(cartesian(1, 1:display_filter), cartesian(2, 1:display_filter), cartesian(3, 1:display_filter), '-');
+    plot3(cartesian(1, 1:display_filter), cartesian(2, 1:display_filter), cartesian(3, 1:display_filter), LineStyle=options.line_style, Color=options.color);
     xlabel('X (km)'); 
     ylabel('Y (km)'); 
     zlabel('Z (km)');
