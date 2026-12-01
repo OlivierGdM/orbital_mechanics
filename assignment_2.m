@@ -1,7 +1,7 @@
 %
 % Created on nov 27 2026
 %
-
+clc; close all; clear all;
 
 % -------------------------------------
 % Simulation parameters and physics constants
