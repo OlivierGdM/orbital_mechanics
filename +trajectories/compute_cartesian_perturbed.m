@@ -1,4 +1,4 @@
-function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surface_mass, cD)
+function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surface_mass, cD, We)
     %{Function that provides the trajectory and ground track of a satellite 
     % given its body of reference and the initial condition. 
     % 
@@ -16,7 +16,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
     %}
 
     % Trajectory differential equation
-    function cartesian_p = ode_2bp(~, cartesian, mu, J_2, R, surface_mass, cD)
+    function cartesian_p = ode_2bp(~, cartesian, mu, J_2, R, surface_mass, cD, We)
         x = cartesian(1);
         y = cartesian(2);
         z = cartesian(3);
@@ -65,7 +65,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         rho = rho0*exp(-(h-h0)/H);
 
         % relative velocity between the s/c and the Earth rotation 
-        v_rel = v - cross([0 0 We]', r);
+        v_rel = v - cross([0 0 We]', cartesian(1:3));
 
         perturbation_air_drag = -0.5* cD * (surface_mass) * rho * norm(v_rel)*v_rel *1e3; % acceleration 
         
@@ -80,7 +80,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
     
     % Compute trajectory
     options = odeset( 'RelTol', 1e-13, 'AbsTol', 1e-14);
-    [~, cartesian] = ode113(@(t, y) ode_2bp(t, y, mu, J_2, R, surface_mass, cD), time, cartesian_0, options);
+    [~, cartesian] = ode113(@(t, y) ode_2bp(t, y, mu, J_2, R, surface_mass, cD, We), time, cartesian_0, options);
     
     out = cartesian';
 end

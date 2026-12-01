@@ -17,7 +17,7 @@ R_E = astroConstants(23);                   % Earth's mean radius
 omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
 c_D = 2.1;                                  % Coefficient of drag 
-A_M = 0.014707;                             % Area over mass ratio (m^2/kg)
+surface_mass = 0.014707;                             % Area over mass ratio (m^2/kg)
 
 
 
@@ -53,7 +53,7 @@ time = general_functions.time_linspace(propagation_time, period, iterations_per_
 cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
 
 cartesian_unperturbed = trajectories.compute_cartesian(cartesian_0, time, mu_E);
-cartesian_perturbed = trajectories.compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E); % To be modified once we add the drag perturbation
+cartesian_perturbed = trajectories.compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E); % To be modified once we add the drag perturbation
 
 % Calculate the corresponding ground track
 greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or found somewhere
@@ -64,10 +64,10 @@ greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or fou
 % Plot the ground track limited to each relevant time chosen
 for k = 1:size(displayed_times, 2)
     max_index = ceil(displayed_times(k) / period * iterations_per_period);
-    figure()
-    general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed, max_index=max_index, plot_earth=true, color='r')
+    figure('Color', 'w');
     hold on
-    general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed, max_index=max_index, color='g')
+    general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed, max_index=max_index, plot_earth=true, color='r')
+    general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed, max_index=max_index,plot_earth=true, color='g')
     hold off
 end
 
@@ -78,7 +78,7 @@ end
 % -------------------------------------
 
 keplerian_unperturbed = trajectories.compute_gauss(keplerian_0, time, mu_E);
-keplerian_perturbed = trajectories.compute_gauss_J2(keplerian_0, time, mu_E, J_2E, R_E);
+keplerian_perturbed = trajectories.compute_gauss_perturbed(keplerian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
 
 
@@ -102,6 +102,7 @@ keplerian_from_cartesian_perturbed = general_functions.cartesian2kepler(cartesia
 
 % Semi-major axis
 figure()
+axis equal
 plot(time, keplerian_from_cartesian_perturbed(1, :))
 hold on
 plot(time, keplerian_perturbed(1, :))
@@ -127,7 +128,7 @@ hold on
 plot(time, keplerian_perturbed(3, :))
 hold off
 xlabel('Elapsed time (s)'); 
-ylabel('Eccentricity (rad)'); 
+ylabel('Inclination (rad)'); 
 title('Comparison of the inclination evolution over time');
 
 % Right ascension of the ascending node
@@ -184,8 +185,8 @@ inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_re
 
 time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), periods (1)
 
-eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 2); % eccentricity: 2
-inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, 3); % inclination: 3
+eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
+inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
 
 % Plot the stability maps
 figure()

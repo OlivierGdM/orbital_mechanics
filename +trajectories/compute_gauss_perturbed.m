@@ -1,4 +1,4 @@
-function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, cD)
+function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, cD, We)
     %{Function that provides the trajectory and ground track of a satellite 
     % given its body of reference and the initial condition. 
     % 
@@ -7,14 +7,17 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
     % time -- linspace of calculated instants
     % mu -- planetary constant
     % J_2 -- planetary perturbation
-    % R -- planetary perturbation
+    % R -- Radius of th earth 
+    % surface_mass -- the ratio of incident surface and the mass of the s/c
+    %                 for the air drag 
+    % cD -- coefficient of air drag 
     %
     % Out : List of keplerian coordinates written vertically [sm_axis; eccentricity; inclination; raan; arg_pericentre; position],
     %       with each column as an instant
     %}
 
     % Gauss equations
-    function kepler_p = ode_gauss_J2(~, kepler, mu, J_2, R, surface_mass, cD)
+    function kepler_p = ode_gauss_perturbed(~, kepler, mu, J_2, R, surface_mass, cD, We)
         a = kepler(1);
         e = kepler(2);
         inc = kepler(3); 
@@ -33,7 +36,7 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
         rot_cardinal_orbital = rotz(arg_peri + pos) * rotx(inc) * rotz(raan);
 
         % Get cartesian coordinates
-        cartesian = kepler2cartisian(kepler, mu);
+        cartesian = general_functions.kepler2cartesian(kepler, mu);
         x = cartesian(1);
         y = cartesian(2);
         z = cartesian(3);
@@ -81,7 +84,7 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
         rho = rho0*exp(-(h-height0)/H);
 
         % relative velocity between the s/c and the Earth rotation 
-        v_rel = v - cross([0 0 We]', r);
+        v_rel = v - cross([0 0 We]', cartesian(1:3));
 
         perturbation_air_drag = -0.5* cD * (surface_mass) * rho * norm(v_rel)*v_rel *1e3; % acceleration 
 
@@ -109,7 +112,7 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
     
     % Integrate the differential equation
     options = odeset( 'RelTol', 1e-13, 'AbsTol', 1e-14);
-    [~, keplerian] = ode113(@(t, y) ode_gauss_J2(t, y, mu, J_2, R, surface_mass, cD), time, keplerian_0, options);
+    [~, keplerian] = ode113(@(t, y) ode_gauss_perturbed(t, y, mu, J_2, R, surface_mass, cD, We), time, keplerian_0, options);
 
     out = keplerian';
 end
