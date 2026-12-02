@@ -65,9 +65,15 @@ greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or fou
 for k = 1:size(displayed_times, 2)
     max_index = ceil(displayed_times(k) / period * iterations_per_period);
     figure('Color', 'w');
-    hold on
-    general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed, max_index=max_index, plot_earth=true, color='r')
-    general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed, max_index=max_index,plot_earth=true, color='g')
+
+    % Unperturbed orbit (Red)
+    general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
+        max_index=max_index, plot_earth=true, color='r', label='Unperturbed');
+
+    % Perturbed orbit (Green)
+    general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed, ...
+        max_index=max_index, plot_earth=true, color='g', label='Perturbed');
+
     hold off
 end
 
@@ -153,21 +159,29 @@ title('Comparison of the argument of pericentre evolution over time');
 
 
 
-% -------------------------------------
+%% -------------------------------------
 % 5. Plot the evolution of the orbit
 % -------------------------------------
+analysis_length = 1; % e.g., 6 months (unit 6) or 60 periods (unit 1)
+time_long = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
 
-% To do:
-% - needs refining by gradualy changing colour of perturbed trajectory to see the evolution of time 
-% - Refine plot presentation (title, etc.)
-analysis_length = 1;
-time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), periods (1)
+% Propagate perturbed trajectory over the long analysis window
+cartesian_perturbed_long = trajectories.compute_cartesian_perturbed(cartesian_0, time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
-figure(9)
-general_functions.plot_orbit(cartesian_unperturbed,time, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true)
-hold on
-general_functions.plot_orbit(cartesian_perturbed,time, displayed_periods=10000)
-hold off
+figure('Color', 'w', 'Name', '3D Orbit Evolution');
+
+% Plot 1 period of the unperturbed orbit as a fixed black reference line
+general_functions.plot_orbit(cartesian_unperturbed, [], ...
+    displayed_periods=1, iterations_per_period=iterations_per_period, ...
+    plot_earth=true, color='k', line_style='--', label='Unperturbed (nominal)');
+
+hold on;
+
+% Plot the perturbed orbit with time-dependent color gradient and colorbar
+general_functions.plot_orbit(cartesian_perturbed_long, time_long, ...
+    time_unit="days", label='Perturbed evolution');
+
+hold off;
 
 
 
@@ -217,8 +231,23 @@ title('Inclination variations');
 
 
 
-% -------------------------------------
+%% -------------------------------------
 % 7. Filtering of high frequencies
 % -------------------------------------
 
-% To do
+% the idea is to filter the high-frequences oscillations using a filter, as
+% suggested in the slides. 
+
+kep_perturbed_filter = movmean(keplerian_perturbed, 500, 2);
+kepFcar_perturbed_filter = movmean(keplerian_from_cartesian_perturbed, 500, 2);
+
+% Semi-major axis
+figure(11)
+axis equal
+plot(time, kepFcar_perturbed_filter(1, :))
+hold on
+plot(time, kep_perturbed_filter(1, :))
+hold off
+xlabel('Elapsed time (s)'); 
+ylabel('Semi-major axis (km)'); 
+title('Comparison of the semi-major axis evolution over time');

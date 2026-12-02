@@ -28,16 +28,20 @@ function plot_orbit(cartesian, time, options)
 
     arguments
         cartesian
-        time
+        time = []
         options.max_index (1, 1) double {mustBeInteger}
         options.displayed_periods (1, 1) double {mustBeInteger}
         options.iterations_per_period (1, 1) double {mustBeInteger}
         options.plot_earth (1, 1) logical = false
         options.plot_sun (1, 1) logical = false
         options.line_style string = '-'
+        options.color string = ""
+        options.label string = ""
+        options.time_unit string {mustBeMember(options.time_unit, ["seconds", "hours", "days", "periods"])} = "days"
+        options.period (1, 1) double = NaN
     end
 
-    % Calculate the filter depending on options
+    % Compute sample index filter
     if ~isfield(options, 'max_index')
         options.max_index = size(cartesian, 2);
     end
@@ -45,66 +49,105 @@ function plot_orbit(cartesian, time, options)
         options.displayed_periods = size(cartesian, 2);
         options.iterations_per_period = 1;
     end
-    display_filter = min([size(cartesian, 2), options.max_index, options.displayed_periods*options.iterations_per_period]);
+    display_filter = min([size(cartesian, 2), options.max_index, options.displayed_periods * options.iterations_per_period]);
 
-    % Plot the Earth
+    % Plot the Earth using truecolor RGB so the time colormap does not affect it
     if options.plot_earth
-        radius_E = 6378.137;  
+        radius_E = 6378.137;
         [X, Y, Z] = sphere(100);
         X = X * radius_E;
         Y = Y * radius_E;
         Z = Z * radius_E;
-        load topo;
-        props.FaceColor = 'texturemap';
-        props.EdgeColor = 'none';
-        surf(X, Y, Z, 'CData', topo, props);
-        colormap(topomap1);   
-        axis equal;           
-        grid on;              
-        view(3);              
-        lighting gouraud;     
-        camlight;      
+
+        load('topo.mat', 'topo', 'topomap1');
+        n_colors = size(topomap1, 1);
+        topo_norm = (topo - min(topo(:))) / (max(topo(:)) - min(topo(:)));
+        topo_idx = max(1, min(n_colors, round(topo_norm * (n_colors - 1)) + 1));
+        earth_rgb = reshape(topomap1(topo_idx, :), [size(topo), 3]);
+
+        surf(X, Y, Z, earth_rgb, ...
+            'FaceColor', 'texturemap', ...
+            'EdgeColor', 'none', ...
+            'HandleVisibility', 'off');
+        lighting gouraud;
+        camlight('headlight');
         hold on;
     end
 
     % Plot the Sun
     if options.plot_sun
-        radius_S = 6.957e6;  % 10 times too large for visibility
+        radius_S = 6.957e6; % 10x scaled for visibility
         [X, Y, Z] = sphere(100);
         X = X * radius_S;
         Y = Y * radius_S;
         Z = Z * radius_S;
         sun_texture = rand(size(Z)) * 0.3 + 0.7;
-        surf(X, Y, Z, sun_texture, 'EdgeColor', 'none');
-        colormap(hot);   
-        caxis([0 1]);
-        axis equal;           
-        grid on;              
-        view(3);                  
+        surf(X, Y, Z, sun_texture, 'EdgeColor', 'none', 'HandleVisibility', 'off');
         hold on;
     end
 
-    % Plot the trajectory
+    % Extract filtered coordinates
     x = cartesian(1, 1:display_filter);
     y = cartesian(2, 1:display_filter);
     z = cartesian(3, 1:display_filter);
-    colore_tempo = time;
 
-    % Creazione della linea sfumata
-    surface([x; x], [y; y], [z; z], [colore_tempo; colore_tempo], ...
-        'FaceColor', 'none', ...
-        'EdgeColor', 'interp', ...
-        'LineWidth', 2);
+    if options.color ~= ""
+        % Fixed-color trajectory (ideal for the stationary unperturbed reference orbit)
+        plot3(x, y, z, ...
+            'LineStyle', options.line_style, ...
+            'Color', options.color, ...
+            'LineWidth', 1.8, ...
+            'DisplayName', options.label);
+    else
+        % Time-evolving color gradient trajectory
+        if isempty(time) || length(time) < display_filter
+            error('A valid time vector matching the length of cartesian must be provided.');
+        end
 
-    view(3)             % Imposta la vista 3D (surface parte in 2D)
-    grid on
-    colorbar            % Mostra la barra dei colori associata al tempo
-    colormap(jet)       % Opzionale: sceglie la scala colori (es. parula, turbo, hot)
+        t_plot = reshape(time(1:display_filter), 1, []);
+        switch options.time_unit
+            case "hours"
+                t_scaled = t_plot / 3600;
+                cb_label = 'Elapsed time [hours]';
+            case "days"
+                t_scaled = t_plot / 86400;
+                cb_label = 'Elapsed time [days]';
+            case "periods"
+                if isnan(options.period)
+                    error('Option "period" must be specified when time_unit is "periods".');
+                end
+                t_scaled = t_plot / options.period;
+                cb_label = 'Elapsed time [periods]';
+            otherwise
+                t_scaled = t_plot;
+                cb_label = 'Elapsed time [s]';
+        end
 
-    xlabel('X (km)'); 
-    ylabel('Y (km)'); 
-    zlabel('Z (km)');
-    title('Two body problem orbit representation');
-    axis equal;
+        surface([x; x], [y; y], [z; z], [t_scaled; t_scaled], ...
+            'FaceColor', 'none', ...
+            'EdgeColor', 'interp', ...
+            'LineWidth', 1.5, ...
+            'DisplayName', options.label);
+
+        % Start and end markers
+        plot3(x(1), y(1), z(1), 'ko', 'MarkerSize', 7, 'MarkerFaceColor', 'g', 'DisplayName', 'Start');
+        plot3(x(end), y(end), z(end), 'ks', 'MarkerSize', 7, 'MarkerFaceColor', 'r', 'DisplayName', 'End');
+
+        colormap(turbo);
+        cb = colorbar;
+        cb.Label.String = cb_label;
+        cb.Label.FontSize = 11;
+    end
+
+    view(3);
     grid on;
+    axis equal;
+    xlabel('X [km]');
+    ylabel('Y [km]');
+    zlabel('Z [km]');
+    title('3D Orbital Trajectory Evolution');
+
+    if options.label ~= ""
+        legend('Location', 'best');
+    end
 end

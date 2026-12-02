@@ -24,7 +24,7 @@ function plot_ground_track(latitude, longitude, options)
     %
     % VERSIONS
     % 2026-11-30: First version
-
+    
     arguments
         latitude
         longitude
@@ -33,54 +33,55 @@ function plot_ground_track(latitude, longitude, options)
         options.iterations_per_period (1, 1) double {mustBeInteger}
         options.plot_earth (1, 1) logical = false
         options.color string = 'g'
+        options.label string = 'Ground track' % Optional: useful for the legend
     end
 
-    % Calculate the filter depending on options
+    % Compute index filter
     if ~isfield(options, 'max_index')
-        options.max_index = size(latitude, 2);
+        options.max_index = length(latitude);
     end
     if ~(isfield(options, 'displayed_periods') && isfield(options, 'iterations_per_period'))
-        options.displayed_periods = size(latitude, 2);
+        options.displayed_periods = length(latitude);
         options.iterations_per_period = 1;
     end
-    display_filter = min([size(latitude, 2), options.max_index, options.displayed_periods*options.iterations_per_period]);
+    display_filter = min([length(latitude), options.max_index, options.displayed_periods*options.iterations_per_period]);
 
-    % Plot the earth background
-    if options.plot_earth
-        % mercator = imread('mercator_projection.jpg');
-        % hold on;
-        % image([-180, 180], [90, -90], mercator)
-        
-        ax = geoaxes;
-        geobasemap(ax, 'satellite'); % Può essere 'satellite', 'streets', ecc.
-        hold on; 
+    % Extract and filter vectors BEFORE inserting NaNs
+    lat_plot = latitude(1:display_filter);
+    lon_plot = longitude(1:display_filter);
+    lat_plot = lat_plot(:);
+    lon_plot = lon_plot(:);
 
-
-        lon_plot = longitude(:); % in questo modo metto tutti i valori in colonna 
-        lat_plot = latitude(:);
-        jump_idx = find(abs(diff(lon_plot)) > 300);
-
-        for k = length(jump_idx):-1:1
-            idx = jump_idx(k);
-            lon_plot = [lon_plot(1:idx); NaN; lon_plot(idx+1:end)];
-            lat_plot = [lat_plot(1:idx); NaN; lat_plot(idx+1:end)];
-        end
-
-
-
-        h_track = geoplot(ax, lat_plot(1:display_filter), lon_plot(1:display_filter), 'g-', 'LineWidth', 1, 'Marker', '.');
-        h_start = geoplot(ax, latitude(1), longitude(1), 'go', 'MarkerSize', 8, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'w');
-        h_end   = geoplot(ax, latitude(end), longitude(end), 'gs', 'MarkerSize', 8, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'w');
-
-        
-        % 4. Legenda
-        legend([h_track, h_start, h_end,], {'Ground track', 'Start', 'End'}, 'Location', 'north');
-        
+    % Handle +-180 deg discontinuity using NaNs
+    jump_idx = find(abs(diff(lon_plot)) > 300);
+    for k = length(jump_idx):-1:1
+        idx = jump_idx(k);
+        lon_plot = [lon_plot(1:idx); NaN; lon_plot(idx+1:end)];
+        lat_plot = [lat_plot(1:idx); NaN; lat_plot(idx+1:end)];
     end
 
-    % plot(longitude(1:display_filter), latitude(1:display_filter), LineStyle='none', Marker='.', Color=options.color)
-    % xlabel('longitude (deg)'); 
-    % ylabel('latitude (deg)'); 
-    % title('Ground track');
+    % Axes management: create geoaxes only if it does not already exist in the figure
+    if options.plot_earth
+        if ~isa(gca, 'matlab.graphics.axis.GeographicAxes')
+            ax = geoaxes;
+            geobasemap(ax, 'satellite');
+        else
+            ax = gca;
+        end
+        hold(ax, 'on');
+
+        % Plot ground track and markers using options.color
+        geoplot(ax, lat_plot, lon_plot, '-', 'Color', options.color, 'LineWidth', 1.2, 'DisplayName', options.label);
+        geoplot(ax, latitude(1), longitude(1), 'o', 'MarkerSize', 8, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'w', 'DisplayName', "Start (" + options.label + ")");
+        geoplot(ax, latitude(display_filter), longitude(display_filter), 's', 'MarkerSize', 8, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'w', 'DisplayName', "End (" + options.label + ")");
+
+        legend(ax, 'show', 'Location', 'northoutside', 'Orientation', 'horizontal');
+    else
+        plot(lon_plot, lat_plot, '-', 'Color', options.color, 'LineWidth', 1.2, 'DisplayName', options.label);
+        hold on;
+        xlabel('Longitude [deg]'); 
+        ylabel('Latitude [deg]'); 
+        title('Ground track');
+    end
 end
 
