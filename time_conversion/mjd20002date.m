@@ -35,8 +35,8 @@ function date = mjd20002date(mjd2000)
 % ------------------------- - SpaceART Toolbox - --------------------------
 
 % Compute the year month and day
-jd   = time_conversion.mjd20002jd(mjd2000);
-date = time_conversion.jd2date(jd);
+jd   = mjd20002jd(mjd2000);
+date = jd2date(jd);
 
 
 return

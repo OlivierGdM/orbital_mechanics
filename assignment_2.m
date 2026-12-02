@@ -2,6 +2,10 @@
 % Created on nov 27 2026
 %
 clc; close all; clear all;
+addpath("./general_functions");
+addpath("./om_functions");
+addpath("./trajectories");
+addpath("./time_conversion");
 
 % -------------------------------------
 % Simulation parameters and physics constants
@@ -11,10 +15,10 @@ iterations_per_period = 1000;
 iterations_per_period_long = 50;
 diagram_resolution = 15;
 
-mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
-J_2E = om_functions.astroConstants(9);                   % Earth's gravitational field constant
-R_E = om_functions.astroConstants(23);                   % Earth's mean radius
-omega_E = 2*pi/(om_functions.astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
+mu_E = astroConstants(13);     % Earth's planetary constant
+J_2E = astroConstants(9);                   % Earth's gravitational field constant
+R_E = astroConstants(23);                   % Earth's mean radius
+omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
 c_D = 2.1;                                  % Coefficient of drag 
 surface_mass = 0.014707;                             % Area over mass ratio (m^2/kg)
@@ -48,18 +52,18 @@ displayed_times = [period, 10*period, 60*period];
 
 % Propagate the unperturbed and perturbed orbit in cartesian coordinates, once, for the longest display time possible
 propagation_time = max(displayed_times); 
-time = general_functions.time_linspace(propagation_time, period, iterations_per_period, 2); % units: seconds (2)
+time = time_linspace(propagation_time, period, iterations_per_period, 2); % units: seconds (2)
 
-cartesian_0 = general_functions.kepler2cartesian(keplerian_0, mu_E);
+cartesian_0 = kepler2cartesian(keplerian_0, mu_E);
 
-cartesian_unperturbed = trajectories.compute_cartesian(cartesian_0, time, mu_E);
-cartesian_perturbed = trajectories.compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E); % To be modified once we add the drag perturbation
+cartesian_unperturbed = compute_cartesian(cartesian_0, time, mu_E);
+cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E); % To be modified once we add the drag perturbation
 
 % Calculate the corresponding ground track
 greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or found somewhere
 
-[~, ~, latitude_unperturbed, longitude_unperturbed] = trajectories.compute_ground_track(cartesian_unperturbed, greenwich_alpha_0, time, omega_E);
-[~, ~, latitude_perturbed, longitude_perturbed] = trajectories.compute_ground_track(cartesian_perturbed, greenwich_alpha_0, time, omega_E);
+[~, ~, latitude_unperturbed, longitude_unperturbed] = compute_ground_track(cartesian_unperturbed, greenwich_alpha_0, time, omega_E);
+[~, ~, latitude_perturbed, longitude_perturbed] = compute_ground_track(cartesian_perturbed, greenwich_alpha_0, time, omega_E);
 
 % Plot the ground track limited to each relevant time chosen
 for k = 1:size(displayed_times, 2)
@@ -67,11 +71,11 @@ for k = 1:size(displayed_times, 2)
     figure('Color', 'w');
 
     % Unperturbed orbit (Red)
-    general_functions.plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
+    plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
         max_index=max_index, plot_earth=true, color='r', label='Unperturbed');
 
     % Perturbed orbit (Green)
-    general_functions.plot_ground_track(latitude_perturbed, longitude_perturbed, ...
+    plot_ground_track(latitude_perturbed, longitude_perturbed, ...
         max_index=max_index, plot_earth=true, color='g', label='Perturbed');
 
     hold off
@@ -83,8 +87,8 @@ end
 % 3. Propagate the unperturbed and perturbed orbit using Gauss' planetary equations, once, for the longest display time possible
 % -------------------------------------
 
-keplerian_unperturbed = trajectories.compute_gauss(keplerian_0, time, mu_E);
-keplerian_perturbed = trajectories.compute_gauss_perturbed(keplerian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+keplerian_unperturbed = compute_gauss(keplerian_0, time, mu_E);
+keplerian_perturbed = compute_gauss_perturbed(keplerian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
 
 
@@ -104,7 +108,7 @@ keplerian_perturbed = trajectories.compute_gauss_perturbed(keplerian_0, time, mu
 % - Refine plots presentation (title, etc.)
 
 
-keplerian_from_cartesian_perturbed = general_functions.cartesian2kepler(cartesian_perturbed, mu_E);
+keplerian_from_cartesian_perturbed = cartesian2kepler(cartesian_perturbed, mu_E);
 
 % Semi-major axis
 figure(4)
@@ -163,22 +167,22 @@ title('Comparison of the argument of pericentre evolution over time');
 % 5. Plot the evolution of the orbit
 % -------------------------------------
 analysis_length = 1; % e.g., 6 months (unit 6) or 60 periods (unit 1)
-time_long = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
+time_long = time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
 
 % Propagate perturbed trajectory over the long analysis window
-cartesian_perturbed_long = trajectories.compute_cartesian_perturbed(cartesian_0, time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
 figure('Color', 'w', 'Name', '3D Orbit Evolution');
 
 % Plot 1 period of the unperturbed orbit as a fixed black reference line
-general_functions.plot_orbit(cartesian_unperturbed, [], ...
+plot_orbit(cartesian_unperturbed, [], ...
     displayed_periods=1, iterations_per_period=iterations_per_period, ...
     plot_earth=true, color='k', line_style='--', label='Unperturbed (nominal)');
 
 hold on;
 
 % Plot the perturbed orbit with time-dependent color gradient and colorbar
-general_functions.plot_orbit(cartesian_perturbed_long, time_long, ...
+plot_orbit(cartesian_perturbed_long, time_long, ...
     time_unit="days", label='Perturbed evolution');
 
 hold off;
@@ -197,8 +201,8 @@ hold off;
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
-inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
+eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
+inclination_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
 
 % Plot the stability maps
 figure()
@@ -254,4 +258,4 @@ title('Comparison of the semi-major axis evolution over time');
 
 % it remains to plot the other keplerian parameters, but as we can see,
 % with a filter of the mean of 500 samples over a complete set of 60000
-% values is already a good approximation. 
+% values is already a good approximation.

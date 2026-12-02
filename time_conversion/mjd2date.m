@@ -36,8 +36,8 @@ function date = mjd2date(mjd)
 
 
 % Compute the year month and day
-jd   = time_conversion.mjd2jd(mjd);
-date = time_conversion.jd2date(jd);
+jd   = mjd2jd(mjd);
+date = jd2date(jd);
 
 
 return
