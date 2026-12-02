@@ -251,3 +251,7 @@ hold off
 xlabel('Elapsed time (s)'); 
 ylabel('Semi-major axis (km)'); 
 title('Comparison of the semi-major axis evolution over time');
+
+% it remains to plot the other keplerian parameters, but as we can see,
+% with a filter of the mean of 500 samples over a complete set of 60000
+% values is already a good approximation. 
