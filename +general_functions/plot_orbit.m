@@ -1,4 +1,4 @@
-function plot_orbit(cartesian, options)
+function plot_orbit(cartesian, time, options)
     % plot_orbit - Function to plot a provided orbital trajectory in cartesian coordinates
     %
     % PROTOTYPE:
@@ -28,13 +28,13 @@ function plot_orbit(cartesian, options)
 
     arguments
         cartesian
+        time
         options.max_index (1, 1) double {mustBeInteger}
         options.displayed_periods (1, 1) double {mustBeInteger}
         options.iterations_per_period (1, 1) double {mustBeInteger}
         options.plot_earth (1, 1) logical = false
         options.plot_sun (1, 1) logical = false
         options.line_style string = '-'
-        options.color string = 'b'
     end
 
     % Calculate the filter depending on options
@@ -85,7 +85,22 @@ function plot_orbit(cartesian, options)
     end
 
     % Plot the trajectory
-    plot3(cartesian(1, 1:display_filter), cartesian(2, 1:display_filter), cartesian(3, 1:display_filter), LineStyle=options.line_style, Color=options.color);
+    x = cartesian(1, 1:display_filter);
+    y = cartesian(2, 1:display_filter);
+    z = cartesian(3, 1:display_filter);
+    colore_tempo = time;
+
+    % Creazione della linea sfumata
+    surface([x; x], [y; y], [z; z], [colore_tempo; colore_tempo], ...
+        'FaceColor', 'none', ...
+        'EdgeColor', 'interp', ...
+        'LineWidth', 2);
+
+    view(3)             % Imposta la vista 3D (surface parte in 2D)
+    grid on
+    colorbar            % Mostra la barra dei colori associata al tempo
+    colormap(jet)       % Opzionale: sceglie la scala colori (es. parula, turbo, hot)
+
     xlabel('X (km)'); 
     ylabel('Y (km)'); 
     zlabel('Z (km)');

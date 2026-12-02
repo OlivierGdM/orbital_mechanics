@@ -12,9 +12,9 @@ iterations_per_period_long = 50;
 diagram_resolution = 15;
 
 mu_E = om_functions.astroConstants(13);     % Earth's planetary constant
-J_2E = astroConstants(9);                   % Earth's gravitational field constant
-R_E = astroConstants(23);                   % Earth's mean radius
-omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
+J_2E = om_functions.astroConstants(9);                   % Earth's gravitational field constant
+R_E = om_functions.astroConstants(23);                   % Earth's mean radius
+omega_E = 2*pi/(om_functions.astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
 c_D = 2.1;                                  % Coefficient of drag 
 surface_mass = 0.014707;                             % Area over mass ratio (m^2/kg)
@@ -101,7 +101,7 @@ keplerian_perturbed = trajectories.compute_gauss_perturbed(keplerian_0, time, mu
 keplerian_from_cartesian_perturbed = general_functions.cartesian2kepler(cartesian_perturbed, mu_E);
 
 % Semi-major axis
-figure()
+figure(4)
 axis equal
 plot(time, keplerian_from_cartesian_perturbed(1, :))
 hold on
@@ -112,7 +112,7 @@ ylabel('Semi-major axis (km)');
 title('Comparison of the semi-major axis evolution over time');
 
 % Eccentricity
-figure()
+figure(5)
 plot(time, keplerian_from_cartesian_perturbed(2, :))
 hold on
 plot(time, keplerian_perturbed(2, :))
@@ -122,7 +122,7 @@ ylabel('Eccentricity');
 title('Comparison of the eccentricity evolution over time');
 
 % Inclination
-figure()
+figure(6)
 plot(time, keplerian_from_cartesian_perturbed(3, :))
 hold on
 plot(time, keplerian_perturbed(3, :))
@@ -132,7 +132,7 @@ ylabel('Inclination (rad)');
 title('Comparison of the inclination evolution over time');
 
 % Right ascension of the ascending node
-figure()
+figure(7)
 plot(time, keplerian_from_cartesian_perturbed(4, :))
 hold on
 plot(time, keplerian_perturbed(4, :))
@@ -142,7 +142,7 @@ ylabel('RAAN (rad)');
 title('Comparison of the right ascension of the ascending node evolution over time');
 
 % Argument of pericentre
-figure()
+figure(8)
 plot(time, keplerian_from_cartesian_perturbed(5, :))
 hold on
 plot(time, keplerian_perturbed(5, :))
@@ -160,11 +160,13 @@ title('Comparison of the argument of pericentre evolution over time');
 % To do:
 % - needs refining by gradualy changing colour of perturbed trajectory to see the evolution of time 
 % - Refine plot presentation (title, etc.)
+analysis_length = 1;
+time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), periods (1)
 
-figure()
-general_functions.plot_orbit(cartesian_unperturbed, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true, color='r')
+figure(9)
+general_functions.plot_orbit(cartesian_unperturbed,time, displayed_periods=1, iterations_per_period=iterations_per_period, plot_earth=true)
 hold on
-general_functions.plot_orbit(cartesian_perturbed, color='g')
+general_functions.plot_orbit(cartesian_perturbed,time, displayed_periods=10000)
 hold off
 
 
@@ -178,12 +180,8 @@ hold off
 % To do:
 % - Refine plot presentation (title, etc.)
 
-analysis_length = 1;
-
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
-
-time = general_functions.time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), periods (1)
 
 eccentricity_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
 inclination_variation = trajectories.compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
