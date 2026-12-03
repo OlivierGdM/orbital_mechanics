@@ -52,5 +52,5 @@ plot_orbit(cartesian_mars, time_mars)
 last_date_asteroid = mjd20002date(start_date_mjd2000 + period_asteroid/(24*60*60));
 last_date_mars = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60));
 
-[deltaV_tot,deltaV_dep, deltaV_arr, mjd2000_departure, mjd2000_arrive] = transfer_cost(start_date, last_date_mars, start_date, last_date_asteroid, NaN, 4, 10000000);
+[deltaV_tot,deltaV_dep, deltaV_arr, mjd2000_departure, mjd2000_arrive] = transfer_cost(start_date, last_date_mars, start_date, last_date_asteroid, isNaN, id_mars, id_asteroid, i, 10000000);
 

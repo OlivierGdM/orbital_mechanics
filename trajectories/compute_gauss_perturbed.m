@@ -36,7 +36,7 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
         rot_cardinal_orbital = rotz(arg_peri + pos) * rotx(inc) * rotz(raan);
 
         % Get cartesian coordinates
-        cartesian = general_functions.kepler2cartesian(kepler, mu);
+        cartesian = kepler2cartesian(kepler, mu);
         x = cartesian(1);
         y = cartesian(2);
         z = cartesian(3);
