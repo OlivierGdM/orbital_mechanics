@@ -49,5 +49,7 @@ hold on
 plot_orbit(cartesian_mars, time_mars)
 
 
+last_date_asteroid = mjd20002date(start_date + period_asteroid/(24*60*60));
+last_date_mars = mjd20002date(start_date + period_mars/(24*60*60));
 
 
