@@ -22,9 +22,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         return;
     end
 
-    % Calculate the perturbations in cartesians and rotate them in the orbital frame 
-
-    % Exponential atmospheric density table: [h0 (km), rho0 (kg/m^3), H (km)]
+    % Exponential atmospheric density table: [height_0 (km), rho0 (kg/m^3), H (km)]
     rho_variation_matrix = [
         100  5.297e-7   5.877
         110  9.661e-8   7.263
@@ -53,24 +51,26 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         r = norm(cartesian(1:3));
 
         % Altitude of the satellite [km]
-        h = r - R;
+        height = r - R;
+
+        % Calculate the drag perturbations
 
         % Clamp altitude to [100, inf) during solver trial steps so derivatives stay finite
-        if h <= 100
-            h0 = rho_variation_matrix(1, 1);
+        if height <= 100
+            height_0 = rho_variation_matrix(1, 1);
             rho0 = rho_variation_matrix(1, 2);
             H = rho_variation_matrix(1, 3);
-            h_atm = 100;
-        elseif h > 700
-            h0 = rho_variation_matrix(end, 1);
+            height_atm = 100;
+        elseif height > 700
+            height_0 = rho_variation_matrix(end, 1);
             rho0 = rho_variation_matrix(end, 2);
             H = rho_variation_matrix(end, 3);
-            h_atm = h;
+            height_atm = height;
         else
-            h_atm = h;
+            height_atm = height;
             for i = 1:(size(rho_variation_matrix, 1) - 1)
-                if rho_variation_matrix(i, 1) <= h && h <= rho_variation_matrix(i+1, 1)
-                    h0 = rho_variation_matrix(i, 1);
+                if rho_variation_matrix(i, 1) <= height && height <= rho_variation_matrix(i+1, 1)
+                    height_0 = rho_variation_matrix(i, 1);
                     rho0 = rho_variation_matrix(i, 2);
                     H = rho_variation_matrix(i, 3);
                     break;
@@ -78,7 +78,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
             end
         end
 
-        rho = rho0 * exp(-(h_atm - h0) / H);
+        rho = rho0 * exp(-(height_atm - height_0) / H);
 
         % Relative velocity between spacecraft and rotating atmosphere [km/s]
         v_rel = v - cross([0; 0; We], cartesian(1:3));
