@@ -1,7 +1,7 @@
 %
 % Created on nov 27 2026
 %
-clc; close all; clear all;
+clc; clear all; close all;
 addpath("./general_functions");
 addpath("./om_functions");
 addpath("./trajectories");
@@ -15,13 +15,13 @@ iterations_per_period = 1000;
 iterations_per_period_long = 50;
 diagram_resolution = 15;
 
-mu_E = astroConstants(13);     % Earth's planetary constant
+mu_E = astroConstants(13);                  % Earth's planetary constant
 J_2E = astroConstants(9);                   % Earth's gravitational field constant
 R_E = astroConstants(23);                   % Earth's mean radius
 omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
 c_D = 2.1;                                  % Coefficient of drag 
-surface_mass = 0.014707;                             % Area over mass ratio (m^2/kg)
+surface_mass = 0.014707;                    % Area over mass ratio (m^2/kg)
 
 
 
@@ -48,7 +48,7 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); % seconds
 
-displayed_times = [period, 10*period, 60*period];
+displayed_times = [period, 10*period, 60*period]; % seconds
 
 % Propagate the unperturbed and perturbed orbit in cartesian coordinates, once, for the longest display time possible
 propagation_time = max(displayed_times); 
@@ -166,8 +166,8 @@ title('Comparison of the argument of pericentre evolution over time');
 %% -------------------------------------
 % 5. Plot the evolution of the orbit
 % -------------------------------------
-analysis_length = 1; % e.g., 6 months (unit 6) or 60 periods (unit 1)
-time_long = time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
+analysis_length = 1; % e.g., months (unit 6) or periods (unit 1)
+time_long = time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), days (5), periods (1)
 
 % Propagate perturbed trajectory over the long analysis window
 cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
@@ -201,8 +201,8 @@ hold off;
 sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
-inclination_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
+eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
+inclination_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
 
 % Plot the stability maps
 figure()

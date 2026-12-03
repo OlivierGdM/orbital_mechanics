@@ -88,7 +88,7 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
         % relative velocity between the s/c and the Earth rotation 
         v_rel = v - cross([0 0 We]', cartesian(1:3));
 
-        perturbation_air_drag = -0.5* cD * (surface_mass) * rho * norm(v_rel)*v_rel *1e3; % acceleration 
+        perturbation_air_drag = -0.5* cD * surface_mass * rho * norm(v_rel)*v_rel * 1e3; % acceleration 
 
         % Calculate J_2 perturbation
         perturbation_J_2 = 3*J_2*mu*R^2 /(2*r^5) *[x*(5*z^2/r^2 - 1); 
