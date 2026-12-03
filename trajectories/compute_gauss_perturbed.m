@@ -45,6 +45,8 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
         % altitude of the satellite 
         height = r - R; 
 
+        % Calculate the perturbations in cartesians and rotate them in the orbital frame 
+        
         % initial conditions for different altitude of the exponential
         % model of the density variation 
 
@@ -88,7 +90,7 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
 
         perturbation_air_drag = -0.5* cD * (surface_mass) * rho * norm(v_rel)*v_rel *1e3; % acceleration 
 
-        % Calculate the perturbations in cartesians and rotate them in the orbital frame 
+        % Calculate J_2 perturbation
         perturbation_J_2 = 3*J_2*mu*R^2 /(2*r^5) *[x*(5*z^2/r^2 - 1); 
                                                    y*(5*z^2/r^2 - 1); 
                                                    z*(5*z^2/r^2 - 3)];

@@ -22,6 +22,8 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         return;
     end
 
+    % Calculate the perturbations in cartesians and rotate them in the orbital frame 
+
     % Exponential atmospheric density table: [h0 (km), rho0 (kg/m^3), H (km)]
     rho_variation_matrix = [
         100  5.297e-7   5.877
@@ -86,6 +88,8 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
 
         % Perturbing accelerations [km/s^2]
         perturbation_air_drag = -0.5 * cD * surface_mass * rho * norm(v_rel) * v_rel * 1e3;
+
+        % Calculate J_2 perturbation
         perturbation_J_2 = 3 * J_2 * mu * R^2 / (2 * r_safe^5) * [
             x * (5 * z^2 / r_safe^2 - 1);
             y * (5 * z^2 / r_safe^2 - 1);
@@ -96,17 +100,17 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         cartesian_p = [v; v_p + perturbation_J_2 + perturbation_air_drag];
     end
 
-% Stop integration cleanly when altitude drops to 100 km
+    % Stop integration cleanly when altitude drops to 100 km
     function [value, isterminal, direction] = reentry_event(~, cartesian)
         value = (norm(cartesian(1:3)) - R) - 100;
         isterminal = 1;
         direction = -1;
     end
 
-% Compute trajectory
-options = odeset('RelTol', 1e-13, 'AbsTol', 1e-14, 'Events', @reentry_event);
-[~, cartesian] = ode113(@ode_2bp, time, cartesian_0, options);
+    % Compute trajectory
+    options = odeset('RelTol', 1e-13, 'AbsTol', 1e-14, 'Events', @reentry_event);
+    [~, cartesian] = ode113(@ode_2bp, time, cartesian_0, options);
 
-% Fill available steps (remaining columns stay NaN if re-entry occurred early)
-out(:, 1:size(cartesian, 1)) = cartesian';
+    % Fill available steps (remaining columns stay NaN if re-entry occurred early)
+    out(:, 1:size(cartesian, 1)) = cartesian';
 end
