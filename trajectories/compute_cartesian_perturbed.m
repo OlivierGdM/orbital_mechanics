@@ -83,20 +83,16 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         % Relative velocity between spacecraft and rotating atmosphere [km/s]
         v_rel = v - cross([0; 0; We], cartesian(1:3));
 
-        % Safeguard radius against division by zero on large trial steps
-        r_safe = max(r, 100);
-
         % Perturbing accelerations [km/s^2]
         perturbation_air_drag = -0.5 * cD * surface_mass * rho * norm(v_rel) * v_rel * 1e3;
 
         % Calculate J_2 perturbation
-        perturbation_J_2 = 3 * J_2 * mu * R^2 / (2 * r_safe^5) * [
-            x * (5 * z^2 / r_safe^2 - 1);
-            y * (5 * z^2 / r_safe^2 - 1);
-            z * (5 * z^2 / r_safe^2 - 3)
-            ];
+        perturbation_J_2 = 3*J_2*mu*R^2 /(2*r^5) *[x*(5*z^2/r^2 - 1); 
+                                                   y*(5*z^2/r^2 - 1); 
+                                                   z*(5*z^2/r^2 - 3)];
 
-        v_p = -mu / r_safe^3 * [x; y; z];
+
+        v_p = -mu / r^3 * [x; y; z];
         cartesian_p = [v; v_p + perturbation_J_2 + perturbation_air_drag];
     end
 
