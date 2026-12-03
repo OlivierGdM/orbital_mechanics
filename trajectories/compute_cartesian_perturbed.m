@@ -92,7 +92,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
                                                    z*(5*z^2/r^2 - 3)];
 
 
-        v_p = -mu / r^3 * [x; y; z];
+        v_p = -mu / r^3 * cartesian(1:3);
         cartesian_p = [v; v_p + perturbation_J_2 + perturbation_air_drag];
     end
 
