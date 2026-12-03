@@ -24,12 +24,12 @@ mu_sun = astroConstants(4); % gravitational constant of the sun
 % -------------------------------------
 % Visualize the initial trajectories of the bodies
 % -------------------------------------
+start_date = [2030, 1, 1, 0, 0, 0];
+start_date_mjd2000 = date2mjd2000(start_date);
 
-start_date = date2mjd2000([2030, 1, 1, 0, 0, 0]);
-
-[cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, start_date);
-[cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, start_date);
-[cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, start_date);
+[cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, start_date_mjd2000);
+[cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, start_date_mjd2000);
+[cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, start_date_mjd2000);
 
 % transform the cartesian element to keplerian element 
 
@@ -49,7 +49,8 @@ hold on
 plot_orbit(cartesian_mars, time_mars)
 
 
-last_date_asteroid = mjd20002date(start_date + period_asteroid/(24*60*60));
-last_date_mars = mjd20002date(start_date + period_mars/(24*60*60));
+last_date_asteroid = mjd20002date(start_date_mjd2000 + period_asteroid/(24*60*60));
+last_date_mars = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60));
 
+[deltaV_tot,deltaV_dep, deltaV_arr, mjd2000_departure, mjd2000_arrive] = transfer_cost(start_date, last_date_mars, start_date, last_date_asteroid, NaN, 4, 10000000);
 
