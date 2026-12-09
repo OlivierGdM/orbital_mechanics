@@ -52,5 +52,19 @@ plot_orbit(cartesian_mars, time_mars)
 last_date_asteroid = mjd20002date(start_date_mjd2000 + period_asteroid/(24*60*60));
 last_date_mars = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60));
 
-[deltaV_tot,deltaV_dep, deltaV_arr, mjd2000_departure, mjd2000_arrive] = transfer_cost(start_date, last_date_mars, start_date, last_date_asteroid, isNaN, id_mars, id_asteroid, i, 10000000);
+% -------------------------------------
+% Initial evaluation of deltaVs in order to find a window 
+% -------------------------------------
 
+[deltaV_tot,deltaV_dep, deltaV_arr, mjd2000_departure, mjd2000_arrive] = transfer_cost(start_date, last_date_mars, start_date, last_date_asteroid, nan, id_mars, id_asteroid, nan, 10000000);
+
+[deltaV_min, idx] = min(deltaV_dep(:));
+[dep_opt, arr_opt] = ind2sub(size(deltaV_tot), idx);
+
+date_dep = mjd20002date(mjd2000_departure(dep_opt));
+date_arr = mjd20002date(mjd2000_arrive(arr_opt));
+
+ra_t = 4*norm(cartesian_asteriod(1:3,1));
+[DeltaV1,DeltaV2,DeltaV3,Deltat1,Deltat2, at1, at2, et1, et2] = biellipticTransfer(kepler_asteroid(1),kepler_asteroid(2),kepler_mars(1),kepler_mars(2),ra_t,mu_sun);
+
+deltaV_bielliptic = DeltaV1 + DeltaV2 ;
