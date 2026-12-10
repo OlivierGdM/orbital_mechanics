@@ -19,7 +19,7 @@ function out = compute_cartesian(cartesian_0, time, mu)
     % 2026-11-30: First version
 
     % Trajectory differential equation
-    function cartesian_p = ode_2bp(~, cartesian, mu)
+    function cartesian_p = ode_cartesian(~, cartesian, mu)
         r = cartesian(1:3);
         v = cartesian(4:6);
         cartesian_p = [v; -mu / norm(r)^3 * r];
@@ -27,7 +27,7 @@ function out = compute_cartesian(cartesian_0, time, mu)
     
     % Compute trajectory
     options = odeset( 'RelTol', 1e-13, 'AbsTol', 1e-14);
-    [~, cartesian] = ode113(@(t, y) ode_2bp(t, y, mu), time, cartesian_0, options);
+    [~, cartesian] = ode113(@(t, y) ode_cartesian(t, y, mu), time, cartesian_0, options);
     
     out = cartesian';
 end
