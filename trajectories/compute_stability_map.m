@@ -1,5 +1,6 @@
 function stability_map = compute_stability_map(sm_axis_window, inclination_window, eccentricity, time, mu, J_2, R,surface_mass, cD, We, element_id)
-    % compute_stability_map - Function that returns cartesian coordinates from the ephemerides of a planet
+    % compute_stability_map - Function that returns Array of maximum deviation from the initial value of the studied keplerian element, for initial 
+    %                         conditions given in sm_axis_window and inclination_window, with corresponding indexes
     %
     % PROTOTYPE:
     % eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2);
