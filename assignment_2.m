@@ -142,6 +142,7 @@ ylabel('Inclination (rad)');
 title('Comparison of the inclination evolution over time');
 
 % Right ascension of the ascending node
+keplerian_from_cartesian_perturbed(4, :) = unwrap(keplerian_from_cartesian_perturbed(4, :));
 figure(7)
 plot(time, keplerian_from_cartesian_perturbed(4, :))
 hold on
@@ -152,6 +153,7 @@ ylabel('RAAN (rad)');
 title('Comparison of the right ascension of the ascending node evolution over time');
 
 % Argument of pericentre
+keplerian_from_cartesian_perturbed(5, :) = unwrap(keplerian_from_cartesian_perturbed(5, :));
 figure(8)
 plot(time, keplerian_from_cartesian_perturbed(5, :))
 hold on
