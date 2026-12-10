@@ -1,15 +1,24 @@
 function out = compute_gauss(keplerian_0, time, mu)
-    %{Function that provides the trajectory and ground track of a satellite 
-    % given its body of reference and the initial condition. 
-    % 
-    % In: 
-    % keplerian_0 -- initial position in column vector keplerian coordinates [sm_axis; eccentricity; inclination; raan; arg_pericentre; position]
-    % time -- linspace of calculated instants
-    % mu -- planetary constant
+    % compute_gaus - Function that propagates the trajectory of an object in keplerian elements using gauss' equations without perturbations
     %
-    % Out : List of keplerian coordinates written vertically [sm_axis; eccentricity; inclination; raan; arg_pericentre; position],
-    %       with each column as an instant
-    %}
+    % PROTOTYPE:
+    % keplerian_unperturbed = compute_gauss(keplerian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+    %
+    % INPUT:
+    % kepler [6]       - List of keplerian elements coordinates, with each column being a coordinate vector 
+    %                    [sm_axis; eccentricity; inclination; raan; arg_pericentre; position], [L; 0; rad; rad; rad; rad]
+    % time [1xN]       - Evenly spaced instants at which to calculate the position [T]
+    % mu [1]           - Gravitational parameter of the body [L^3/T^2]
+    %
+    % OUTPUT:
+    % kepler [6xN] - List of keplerian elements coordinates, with each column being a coordinate vector 
+    %                [sm_axis; eccentricity; inclination; raan; arg_pericentre; position], [L; 0; rad; rad; rad; rad]
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
 
     % Gauss equations
     function kepler_p = ode_gauss(~, kepler, mu)

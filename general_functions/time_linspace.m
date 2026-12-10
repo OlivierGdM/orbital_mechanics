@@ -8,8 +8,8 @@ function time = time_linspace(propagation_time, period, iterations_per_period, u
     %
     % INPUT:
     % propagation_time [1]  - Duration of the time segment [T]
-    % period                - Length of the period [T (s)]
-    % iterations_per_period - Number of instants per period to appear in the time segment [T^-1 (s^-1)]
+    % period [1]                - Length of the period [T (s)]
+    % iterations_per_period [1] - Number of instants per period to appear in the time segment [T^-1 (s^-1)]
     % unit                  - Id of the time unit used for propagation_time
     %                           1 - periods
     %                           2 - seconds

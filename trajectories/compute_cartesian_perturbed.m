@@ -1,20 +1,27 @@
 function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surface_mass, cD, We)
-    %{Function that provides the trajectory and ground track of a satellite 
-    % given its body of reference and the initial condition. 
-    % 
-    % In: 
-    % cartesian_0 -- initial position in cartesian coordinates (r; v)
-    % time -- linspace of calculated instants
-    % mu -- planetary constant
-    % J_2 -- planetary perturbation
-    % R -- Radius of th earth 
-    % surface_mass -- the ratio of incident surface and the mass of the s/c
-    %                 for the air drag 
-    % cD -- coefficient of air drag 
+    % compute_cartesian_perturbed - Function that propagates the trajectory of an object in cartesian coordinates with perturbations
     %
-    % Out : 6*length(time) matrix of positions. Each column is a position
-    %}
-
+    % PROTOTYPE:
+    % cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, , time, mu, J_2, R, surface_mass, c_D, We);
+    %
+    % INPUT:
+    % cartesian_0 [6]  - Integer id of the studied body
+    % time [1xN]       - Evenly spaced instants at which to calculate the position [T]
+    % mu [1]           - Gravitational parameter of the body [L^3/T^2]
+    % J_2 [1]          - Earth's gravitational field constant 
+    % R [1]            - Earth's mean radius [L]
+    % surface_mass [1] - Area over mass ratio [L^2/M]
+    % cD [1]           - Coefficient of drag 
+    % We [1]           - Earth's rotation angular velocity [rad/s]
+    %
+    % OUTPUT:
+    % cartesian [6xN] - List of cartesian coordinates of the body, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    % 
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
     out = NaN(6, length(time));
 
     % Check if initial state is already at or below the 100 km re-entry threshold

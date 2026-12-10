@@ -1,4 +1,24 @@
 function [cartesian, time] = compute_planet_cartesian(body, mjd2000, periods, iterations_per_period)
+    % compute_planet_cartesian - Function that returns cartesian coordinates from the ephemerides of a planet
+    %
+    % PROTOTYPE:
+    % compute_planet_cartesian = compute_asteroid_cartesian(id_planet, mjd2000, periods, iterations_per_period);
+    %
+    % INPUT:
+    % body [1]                  - Integer id of the studied body
+    % mjd2000 [1]               - Starting date in MJD2000 format
+    % period [1]                - Length of the period [T (s)]
+    % iterations_per_period [1] - Number of instants per period to appear in the time segment [T^-1 (s^-1)]
+    %
+    % OUTPUT:
+    % cartesian [6xN] - List of cartesian coordinates of the body, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    % time [1xN]      - Evenly spaced instants starting at mjd2000 for the number of periods selected
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
     arguments
         body (1, 1) double {mustBeInteger}
         mjd2000 (1, 1) double

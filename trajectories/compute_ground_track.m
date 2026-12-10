@@ -1,19 +1,26 @@
 function [alpha, delta, latitude, longitude] = compute_ground_track(cartesian, greenwich_alpha_0, time, omega)
-    %{Function that provides the trajectory and ground track of a satellite 
-    % given its body of reference and the initial condition. 
-    % 
-    % In: 
-    % cartesian -- list of cartesian position in column [r; v], with every instant being a column in crescent ordrer  
-    % greenwich_alpha_0 -- initial ascension of the greenwich meridian in rad
-    % time -- linspace of calculated instants
-    % omega -- planet rotation angular speed in rad/s
+    % compute_ground_track - Function that provides the trajectory and ground track of a satellite given its body of reference and the initial condition.
     %
-    % Out : 
-    % alpha -- right ascension in rad
-    % delta -- declination in rad
-    % latitude -- in deg
-    % longitude -- in deg
-    %}
+    % PROTOTYPE:
+    % keplerian_unperturbed = compute_gauss(keplerian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+    %
+    % INPUT:
+    % cartesian [6xN]       - List of cartesian coordinates of the body, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    % greenwich_alpha_0 [1] - Initial right ascension of the greenwich meridian [rad]
+    % time [1xN]            - Evenly spaced instants at which to calculate the ground projection [T]
+    % omega [1]             - Angular velocity [rad/s]
+    %
+    % OUTPUT:
+    % alpha [1xN]       - List of right ascensions [rad]
+    % delta [1xN]       - List of declinations [rad]
+    % latitude [1xN]    - List of latitudes [deg]
+    % longitude [1xN]   - List of longitudes [deg]
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
     
     % Convert to right ascension and declination in rad
     r = vecnorm(cartesian(1:3, :));

@@ -1,14 +1,22 @@
 function out = compute_cartesian(cartesian_0, time, mu)
-    %{Function that provides the trajectory and ground track of a satellite 
-    % given its body of reference and the initial condition. 
-    % 
-    % In: 
-    % cartesian_0 -- initial position in cartesian coordinates (r; v)
-    % time -- linspace of calculated instants
-    % mu -- planetary constant
+    % compute_cartesian - Function that propagates the trajectory of an object in cartesian coordinates without perturbations
     %
-    % Out : 6*length(time) matrix of positions. Each column is a position
-    %}
+    % PROTOTYPE:
+    % cartesian_unperturbed = compute_cartesian(cartesian_0, , time, mu);
+    %
+    % INPUT:
+    % cartesian_0 [6]  - Integer id of the studied body
+    % time [1xN]       - Evenly spaced instants at which to calculate the position [T]
+    % mu [1]           - Gravitational parameter of the body [L^3/T^2]
+    %
+    % OUTPUT:
+    % cartesian [6xN] - List of cartesian coordinates of the body, with each column being a coordinate vector [rx; ry; rz; vx; vy; vz], [L, L/T]
+    % 
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
 
     % Trajectory differential equation
     function cartesian_p = ode_2bp(~, cartesian, mu)

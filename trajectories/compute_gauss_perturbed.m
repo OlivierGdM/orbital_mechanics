@@ -1,21 +1,29 @@
 function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, cD, We)
-    %{Function that provides the trajectory and ground track of a satellite 
-    % given its body of reference and the initial condition. 
-    % 
-    % In: 
-    % keplerian_0 -- initial position in column vector keplerian coordinates [sm_axis; eccentricity; inclination; raan; arg_pericentre; position]
-    % time -- linspace of calculated instants
-    % mu -- planetary constant
-    % J_2 -- planetary perturbation
-    % R -- Radius of th earth 
-    % surface_mass -- the ratio of incident surface and the mass of the s/c
-    %                 for the air drag 
-    % cD -- coefficient of air drag 
+    % compute_gauss_perturbed - Function that propagates the trajectory of an object in keplerian elements using gauss' equations with perturbations
     %
-    % Out : List of keplerian coordinates written vertically [sm_axis; eccentricity; inclination; raan; arg_pericentre; position],
-    %       with each column as an instant
-    %}
-
+    % PROTOTYPE:
+    % keplerian_perturbed = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, c_D, We);
+    %
+    % INPUT:
+    % kepler [6]       - List of keplerian elements coordinates, with each column being a coordinate vector 
+    %                    [sm_axis; eccentricity; inclination; raan; arg_pericentre; position], [L; 0; rad; rad; rad; rad]
+    % time [1xN]       - Evenly spaced instants at which to calculate the position [T]
+    % mu [1]           - Gravitational parameter of the body [L^3/T^2]
+    % J_2 [1]          - Earth's gravitational field constant 
+    % R [1]            - Earth's mean radius [L]
+    % surface_mass [1] - Area over mass ratio [L^2/M]
+    % cD [1]           - Coefficient of drag 
+    % We [1]           - Earth's rotation angular velocity [rad/s]
+    %
+    % OUTPUT:
+    % kepler [6xN] - List of keplerian elements coordinates, with each column being a coordinate vector 
+    %                [sm_axis; eccentricity; inclination; raan; arg_pericentre; position], [L; 0; rad; rad; rad; rad]
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-11-30: First version
     
     % Exponential atmospheric density table: [height_0 (km), rho0 (kg/m^3), H (km)]
     rho_variation_matrix = [
