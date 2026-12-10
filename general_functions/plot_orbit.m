@@ -49,7 +49,11 @@ function plot_orbit(cartesian, time, options)
         options.displayed_periods = size(cartesian, 2);
         options.iterations_per_period = 1;
     end
-    display_filter = min([size(cartesian, 2), options.max_index, options.displayed_periods * options.iterations_per_period]);
+    % Create a valid display filter
+    display_filter = min([size(cartesian, 2), ...                                                       % Ensure display_filter is not bigger than largest available index
+                          options.max_index, ...                                                        % Cut at provided max index
+                          options.displayed_periods * options.iterations_per_period, ...                % Cut at provided max number of periods
+                          max(1, min([find(all(isnan(cartesian), 1), 1) - 1, size(cartesian, 2)])) ]);  % Cut right before first NaN, or at 1 if cartesian is a NaN array. If no NaN, return max index
 
     % Plot the Earth using truecolor RGB so the time colormap does not affect it
     if options.plot_earth
@@ -130,9 +134,10 @@ function plot_orbit(cartesian, time, options)
             'DisplayName', options.label);
 
         % Start and end markers
+        hold on
         plot3(x(1), y(1), z(1), 'ko', 'MarkerSize', 7, 'MarkerFaceColor', 'g', 'DisplayName', 'Start');
+        hold on
         plot3(x(end), y(end), z(end), 'ks', 'MarkerSize', 7, 'MarkerFaceColor', 'r', 'DisplayName', 'End');
-
         colormap(turbo);
         cb = colorbar;
         cb.Label.String = cb_label;

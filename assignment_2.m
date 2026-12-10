@@ -1,7 +1,7 @@
 %
 % Created on nov 27 2026
 %
-clc; clear all; close all;
+% clc; clear all; close all;
 addpath("./general_functions");
 addpath("./om_functions");
 addpath("./trajectories");
@@ -168,23 +168,23 @@ title('Comparison of the argument of pericentre evolution over time');
 %% -------------------------------------
 % 5. Plot the evolution of the orbit
 % -------------------------------------
-analysis_length = 1; % e.g., months (unit 6) or periods (unit 1)
-time_long = time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), days (5), periods (1)
+orbit_display_length = 1; % e.g., months (unit 6) or periods (unit 1)
+time_orbit = time_linspace(orbit_display_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
 
 % Propagate perturbed trajectory over the long analysis window
-cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_orbit, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
 figure('Color', 'w', 'Name', '3D Orbit Evolution');
 
 % Plot 1 period of the unperturbed orbit as a fixed black reference line
 plot_orbit(cartesian_unperturbed, [], ...
     displayed_periods=1, iterations_per_period=iterations_per_period, ...
-    plot_earth=true, color='k', line_style='--', label='Unperturbed (nominal)');
+    plot_earth=true, color='r', line_style='--', label='Unperturbed (nominal)');
 
 hold on;
 
 % Plot the perturbed orbit with time-dependent color gradient and colorbar
-plot_orbit(cartesian_perturbed_long, time_long, ...
+plot_orbit(cartesian_perturbed_long, time_orbit, ...
     time_unit="days", label='Perturbed evolution');
 
 hold off;
@@ -196,15 +196,19 @@ hold off;
 % -------------------------------------
 
 % Long to calculate. To speed up testing, comment out the whole section or change to other unit
+analysis_length = 1; % e.g., months (unit 6) or periods (unit 1)
+time_stability = time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), days (5), periods (1)
 
 % To do:
 % - Refine plot presentation (title, etc.)
 
-sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
+% Variations of -20% +80% of initial semi-major axis (Modified form +-50% suggested in the assignment as most values were invalid)
+sm_axis_window = linspace(0.8*keplerian_0(1), 1.8*keplerian_0(1), diagram_resolution);
+% Variations of +- 50% of initial inclination
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
-inclination_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_long, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
+eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
+inclination_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
 
 % Plot the stability maps
 figure()
