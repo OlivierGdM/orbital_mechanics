@@ -197,7 +197,7 @@ hold off;
 
 % Long to calculate. To speed up testing, comment out the whole section or change to other unit
 analysis_length = 1; % e.g., months (unit 6) or periods (unit 1)
-time_stability = time_linspace(analysis_length, period, iterations_per_period_long, 1); % units: years (7), months (6), days (5), periods (1)
+time_stability = time_linspace(analysis_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
 
 % To do:
 % - Refine plot presentation (title, etc.)
@@ -207,8 +207,11 @@ sm_axis_window = linspace(0.8*keplerian_0(1), 1.8*keplerian_0(1), diagram_resolu
 % Variations of +- 50% of initial inclination
 inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-eccentricity_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E,  2); % eccentricity: 2
-inclination_variation = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E, 3); % inclination: 3
+stability_maps = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+eccentricity_variation = stability_maps(:, :, 2);
+inclination_variation = stability_maps(:, :, 3);
+
+% load('Sensitivity_1Y.mat');
 
 % Plot the stability maps
 figure()
