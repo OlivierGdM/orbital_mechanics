@@ -128,9 +128,17 @@ function out = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_ma
 
         kepler_p = [a_p; e_p; inc_p; raan_p; arg_peri_p; pos_p];
     end
+
+    % Stop integration cleanly when altitude drops to 100 km
+    function [value, isterminal, direction] = reentry_event(~, kepler, mu, R)
+        cartesian = kepler2cartesian(kepler, mu);
+        value = norm(cartesian(1:3)) - R - 100;
+        isterminal = 1;
+        direction = -1;
+    end
     
-    % Integrate the differential equation
-    options = odeset( 'RelTol', 1e-13, 'AbsTol', 1e-14);
+    % Compute trajectory
+    options = odeset('RelTol', 1e-13, 'AbsTol', 1e-14, 'Events', @(t, y) reentry_event(t, y, mu, R));
     [~, keplerian] = ode113(@(t, y) ode_gauss_perturbed(t, y, mu, J_2, R, surface_mass, cD, We), time, keplerian_0, options);
 
     out = keplerian';

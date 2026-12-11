@@ -50,7 +50,7 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
         ];
 
     % Trajectory differential equation (must always return finite values for odezero)
-    function cartesian_p = ode_2bp(~, cartesian)
+    function cartesian_p = ode_cartesian_perturbed(~, cartesian, mu, J_2, R, surface_mass, cD, We)
         x = cartesian(1);
         y = cartesian(2);
         z = cartesian(3);
@@ -104,15 +104,15 @@ function out = compute_cartesian_perturbed(cartesian_0, time, mu, J_2, R, surfac
     end
 
     % Stop integration cleanly when altitude drops to 100 km
-    function [value, isterminal, direction] = reentry_event(~, cartesian)
-        value = (norm(cartesian(1:3)) - R) - 100;
+    function [value, isterminal, direction] = reentry_event(~, cartesian, R)
+        value = norm(cartesian(1:3)) - R - 100;
         isterminal = 1;
         direction = -1;
     end
 
     % Compute trajectory
-    options = odeset('RelTol', 1e-13, 'AbsTol', 1e-14, 'Events', @reentry_event);
-    [~, cartesian] = ode113(@ode_2bp, time, cartesian_0, options);
+    options = odeset('RelTol', 1e-13, 'AbsTol', 1e-14, 'Events', @(t, y) reentry_event(t, y, R));
+    [~, cartesian] = ode113(@(t, y) ode_cartesian_perturbed(t, y, mu, J_2, R, surface_mass, cD, We), time, cartesian_0, options);
 
     % Fill available steps (remaining columns stay NaN if re-entry occurred early)
     out(:, 1:size(cartesian, 1)) = cartesian';
