@@ -44,7 +44,11 @@ function plot_ground_track(latitude, longitude, options)
         options.displayed_periods = length(latitude);
         options.iterations_per_period = 1;
     end
-    display_filter = min([length(latitude), options.max_index, options.displayed_periods*options.iterations_per_period]);
+    display_filter = min([length(latitude), ...                                                     % Ensure display_filter is not bigger than largest available index
+                          options.max_index, ...                                                    % Cut at provided max index
+                          options.displayed_periods * options.iterations_per_period, ...            % Cut at provided max number of periods
+                          max(1, min([find(all(isnan(latitude), 1), 1) - 1, length(latitude)])) ]); % Cut right before first NaN, or at 1 if latitude is a NaN array. If no NaN, return max index
+
 
     % Extract and filter vectors BEFORE inserting NaNs
     lat_plot = latitude(1:display_filter);
@@ -62,11 +66,15 @@ function plot_ground_track(latitude, longitude, options)
 
     % Axes management: create geoaxes only if it does not already exist in the figure
     if options.plot_earth
-        if ~isa(gca, 'matlab.graphics.axis.GeographicAxes')
+        ax = findobj(gcf, 'Type', 'geoaxes');
+        if isempty(ax)
+            % Delete automatic cartesian axis
+            delete(gca); 
             ax = geoaxes;
             geobasemap(ax, 'satellite');
         else
-            ax = gca;
+            % If multiple exists, take first one
+            ax = ax(1); 
         end
         hold(ax, 'on');
 

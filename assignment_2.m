@@ -1,7 +1,7 @@
 %
 % Created on nov 27 2026
 %
-% clc; clear all; close all;
+clc; clear all; close all;
 addpath("./general_functions");
 addpath("./om_functions");
 addpath("./trajectories");
@@ -74,6 +74,7 @@ for k = 1:size(displayed_times, 2)
     plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
         max_index=max_index, plot_earth=true, color='r', label='Unperturbed');
 
+    hold on
     % Perturbed orbit (Green)
     plot_ground_track(latitude_perturbed, longitude_perturbed, ...
         max_index=max_index, plot_earth=true, color='g', label='Perturbed');
@@ -169,7 +170,7 @@ title('Comparison of the argument of pericentre evolution over time');
 % 5. Plot the evolution of the orbit
 % -------------------------------------
 orbit_display_length = 1; % e.g., months (unit 6) or periods (unit 1)
-time_orbit = time_linspace(orbit_display_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
+time_orbit = time_linspace(orbit_display_length, period, iterations_per_period_long, 1); % units: years (7), months (6), days (5), periods (1)
 
 % Propagate perturbed trajectory over the long analysis window
 cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_orbit, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
@@ -202,16 +203,16 @@ time_stability = time_linspace(analysis_length, period, iterations_per_period_lo
 % To do:
 % - Refine plot presentation (title, etc.)
 
-% Variations of -20% +80% of initial semi-major axis (Modified form +-50% suggested in the assignment as most values were invalid)
-sm_axis_window = linspace(0.8*keplerian_0(1), 1.8*keplerian_0(1), diagram_resolution);
-% Variations of +- 50% of initial inclination
-inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
+% % Variations of -20% +80% of initial semi-major axis (Modified form +-50% suggested in the assignment as most values were invalid)
+% sm_axis_window = linspace(0.8*keplerian_0(1), 1.8*keplerian_0(1), diagram_resolution);
+% % Variations of +- 50% of initial inclination
+% inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
-stability_maps = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
-eccentricity_variation = stability_maps(:, :, 2);
-inclination_variation = stability_maps(:, :, 3);
+% stability_maps = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+% eccentricity_variation = stability_maps(:, :, 2);
+% inclination_variation = stability_maps(:, :, 3);
 
-% load('Sensitivity_1Y.mat');
+load('Sensitivity_1Y.mat');
 
 % Plot the stability maps
 figure()
