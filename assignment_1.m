@@ -2,7 +2,7 @@
 % Created on nov 27 2026
 %
 
-clc; close all; clear all; 
+clc; close all; clear; 
 
 addpath("./general_functions");
 addpath("./om_functions");
@@ -19,8 +19,10 @@ id_asteroid = 549083;
 id_earth = 3;
 id_mars = 4;
 
+
 mu_sun = astroConstants(4); % gravitational constant of the sun 
 mu_mars = astroConstants(14);
+AU = astroConstants(2);
 
 % -------------------------------------
 % Visualize the initial trajectories of the bodies
@@ -48,6 +50,7 @@ hold on
 plot_orbit(cartesian_earth, time_earth)
 hold on
 plot_orbit(cartesian_mars, time_mars)
+hold off
 
 
 last_date_asteroid = mjd20002date(start_date_mjd2000 + period_asteroid/(24*60*60));
@@ -95,8 +98,13 @@ for dep = 1:dim_departures_trans1
             continue;
         end
 
-        [~,~,~,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
+        [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
         if ERROR ~= 0, continue; end
+
+        rp_trans1 = norm(P*(1-E));
+        if rp_trans1 < 0.2*AU
+            continue;
+        end
 
         deltaV_dep_trans1 = norm(VI_trans1(:) - v_dep_asteroid(:));
 
@@ -111,9 +119,13 @@ for dep = 1:dim_departures_trans1
 
             TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
 
-            [~,~,~,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, muSun, 0,0,0,0);
+            [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, muSun, 0,0,0,0);
             if ERROR ~= 0, continue; end
 
+            rp_trans2 = norm(P_trans2*(1-E_trans2));
+            if rp_trans2 < 0.2*AU
+                continue;
+            end
 
             deltaV_arr_trans2 = norm(v_arr_earth(:) - VF_trans2(:));
 
@@ -125,14 +137,13 @@ for dep = 1:dim_departures_trans1
             delta_hyp_GPA  = acos(dot(v_min_vec, v_sup_vec) / (norm(v_sup_vec)*norm(v_min_vec)));
 
 
-            r_min = astroConstants(24) + 150; % R_mars + quota atmosferica di sicurezza [km]
+            r_min = astroConstants(24) + 150; 
 
-            % Equazione scalare: delta^-(rp)/2 + delta^+(rp)/2 - delta_req = 0
+            
             delta_fun = @(rp) asin(1 / (1 + rp * v_min^2 / mu_mars)) + ...
                 asin(1 / (1 + rp * v_sup^2 / mu_mars)) - delta_hyp_GPA;
 
-            % La deflessione massima possibile si ha a r_min. Se delta_fun(r_min) <= 0,
-            % la deflessione richiesta è troppo grande e il flyby non è fisicamente fattibile.
+            
             if delta_fun(r_min) <= 0
                 continue;
             end
@@ -159,14 +170,44 @@ end
 
 %% visual first evaluation
 
-mjd2000_departure_trans1(dep_opt)
-mjd2000_arrive_trans1(arr_opt)
-mjd2000_arrive_trans2(finish_opt)
+
+[cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000_departure_trans1(dep_opt));
+[cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans1(arr_opt));
+[cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans2(finish_opt));
 
 
+TOF_trans1 = (mjd2000_arrive_trans1(arr_opt) - mjd2000_departure_trans1(dep_opt))*24*3600;
+[~,~,~,~,VI_trans1,VF_trans1,TPAR_trans1,THETA_trans1] = lambertMR(cartesian_asteriod_trans(1:3,1),cartesian_mars_trans(1:3,1),TOF_trans1,mu_sun,0,0,0,0);
 
+position0 = [cartesian_asteriod_trans(1:3,1);VI_trans1'];
+kepler_trans1 = cartesian2kepler(position0, mu_sun);
+theta_start = kepler_trans1(6);
+cartesian_trans1 = [];
+for k = theta_start:0.01: (theta_start + THETA_trans1)
+    kepler_trans1(6) = k;
+    cartesian_trans1(:, end+1) = kepler2cartesian(kepler_trans1, mu_sun);
+end
 
+time_trans1 = linspace( mjd2000_departure_trans1(dep_opt), mjd2000_arrive_trans1(arr_opt), 265);
 
+TOF_trans2 = (mjd2000_arrive_trans2(finish_opt) - mjd2000_arrive_trans1(arr_opt))*24*3600;
+[~,~,~,~,VI_trans2,VF_trans2,TPAR_trans2,THETA_trans2] = lambertMR(cartesian_mars_trans(1:3,1),cartesian_earth_trans(1:3,1),TOF_trans2,mu_sun,0,0,0,0);
 
+position0_trans2 = [cartesian_mars_trans(1:3,1);VI_trans2'];
+kepler_trans2 = cartesian2kepler(position0_trans2, mu_sun);
+theta_start_trans2 = kepler_trans2(6);
+cartesian_trans2 = [];
+for k = theta_start_trans2:0.01: (theta_start_trans2 + THETA_trans2)
+    kepler_trans2(6) = k;
+    cartesian_trans2(:, end+1) = kepler2cartesian(kepler_trans2, mu_sun);
+end
 
+time_trans2 = linspace( mjd2000_arrive_trans1(arr_opt), mjd2000_arrive_trans2(finish_opt), size(cartesian_trans2, 2));
 
+figure(2)
+plot_orbit(cartesian_asteriod_trans,time_asteroid, plot_sun=true)
+hold on
+plot_orbit(cartesian_earth_trans, time_earth)
+plot_orbit(cartesian_mars_trans, time_mars)
+plot_orbit(cartesian_trans1, time_trans1)
+plot_orbit(cartesian_trans2, time_trans2)
