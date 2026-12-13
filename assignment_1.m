@@ -163,7 +163,6 @@ for dep = 1:dim_departures_trans1
         end
         
 
-
     end
 
 end
@@ -215,3 +214,11 @@ plot_orbit(cartesian_earth_trans, time_earth)
 plot_orbit(cartesian_mars_trans, time_mars)
 plot_orbit(cartesian_trans1, time_trans1)
 plot_orbit(cartesian_trans2, time_trans2)
+
+mjd20002date(mjd2000_departure_trans1(dep_opt))
+mjd20002date(mjd2000_arrive_trans1(arr_opt))
+mjd20002date(mjd2000_arrive_trans2(finish_opt)) 
+
+
+
+
