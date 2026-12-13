@@ -29,6 +29,7 @@ AU = astroConstants(2);
 % -------------------------------------
 start_date = [2030, 1, 1, 0, 0, 0];
 start_date_mjd2000 = date2mjd2000(start_date);
+last_date = [2060, 1, 1, 0, 0, 0];
 
 [cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, start_date_mjd2000);
 [cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, start_date_mjd2000);
@@ -66,9 +67,9 @@ last_date_earth = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60) + per
 % Our aim in this part is to evaluate the first delta_V, which is the
 % delta_V of the departure date. 
 
-mjd2000_departure_trans1 = date2mjd2000(start_date) : 30 : date2mjd2000(last_date_asteroid);
-mjd2000_arrive_trans1   = date2mjd2000(start_date) : 30 : date2mjd2000(last_date_asteroid);
-mjd2000_arrive_trans2    = date2mjd2000(start_date) : 30 : date2mjd2000(last_date_earth);
+mjd2000_departure_trans1 = date2mjd2000(start_date) : 60 : date2mjd2000(last_date);
+mjd2000_arrive_trans1   = date2mjd2000(start_date) : 60 : date2mjd2000(last_date);
+mjd2000_arrive_trans2    = date2mjd2000(start_date) : 60 : date2mjd2000(last_date);
 dim_departures_trans1 = numel(mjd2000_departure_trans1);
 dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
 dim_arrive_trans2     = numel(mjd2000_arrive_trans2);
@@ -101,7 +102,7 @@ for dep = 1:dim_departures_trans1
         [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
         if ERROR ~= 0, continue; end
 
-        rp_trans1 = norm(P*(1-E));
+        rp_trans1 = norm(P*(1+E));
         if rp_trans1 < 0.2*AU
             continue;
         end
@@ -118,11 +119,14 @@ for dep = 1:dim_departures_trans1
 
 
             TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
+            if TOF <= 0
+                continue;
+            end
 
             [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, muSun, 0,0,0,0);
             if ERROR ~= 0, continue; end
 
-            rp_trans2 = norm(P_trans2*(1-E_trans2));
+            rp_trans2 = norm(P_trans2*(1+E_trans2));
             if rp_trans2 < 0.2*AU
                 continue;
             end
@@ -172,8 +176,8 @@ end
 
 
 [cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000_departure_trans1(dep_opt));
-[cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans1(arr_opt));
-[cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans2(finish_opt));
+[cartesian_mars_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans1(arr_opt));
+[cartesian_earth_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans2(finish_opt));
 
 
 TOF_trans1 = (mjd2000_arrive_trans1(arr_opt) - mjd2000_departure_trans1(dep_opt))*24*3600;
@@ -188,7 +192,7 @@ for k = theta_start:0.01: (theta_start + THETA_trans1)
     cartesian_trans1(:, end+1) = kepler2cartesian(kepler_trans1, mu_sun);
 end
 
-time_trans1 = linspace( mjd2000_departure_trans1(dep_opt), mjd2000_arrive_trans1(arr_opt), 265);
+time_trans1 = linspace( mjd2000_departure_trans1(dep_opt), mjd2000_arrive_trans1(arr_opt), size(cartesian_trans1, 2));
 
 TOF_trans2 = (mjd2000_arrive_trans2(finish_opt) - mjd2000_arrive_trans1(arr_opt))*24*3600;
 [~,~,~,~,VI_trans2,VF_trans2,TPAR_trans2,THETA_trans2] = lambertMR(cartesian_mars_trans(1:3,1),cartesian_earth_trans(1:3,1),TOF_trans2,mu_sun,0,0,0,0);
