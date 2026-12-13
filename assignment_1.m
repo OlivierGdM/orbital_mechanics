@@ -102,7 +102,7 @@ for dep = 1:dim_departures_trans1
         [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
         if ERROR ~= 0, continue; end
 
-        rp_trans1 = norm(P*(1+E));
+        rp_trans1 = norm(P/(1+E));
         if rp_trans1 < 0.2*AU
             continue;
         end
@@ -126,7 +126,7 @@ for dep = 1:dim_departures_trans1
             [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, muSun, 0,0,0,0);
             if ERROR ~= 0, continue; end
 
-            rp_trans2 = norm(P_trans2*(1+E_trans2));
+            rp_trans2 = norm(P_trans2/(1+E_trans2));
             if rp_trans2 < 0.2*AU
                 continue;
             end
@@ -176,8 +176,8 @@ end
 
 
 [cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000_departure_trans1(dep_opt));
-[cartesian_mars_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans1(arr_opt));
-[cartesian_earth_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans2(finish_opt));
+[cartesian_mars_trans, time_earth] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans1(arr_opt));
+[cartesian_earth_trans, time_mars] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans2(finish_opt));
 
 
 TOF_trans1 = (mjd2000_arrive_trans1(arr_opt) - mjd2000_departure_trans1(dep_opt))*24*3600;
