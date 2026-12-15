@@ -70,8 +70,8 @@ hold off
 
 [angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth);
 
-transfer_asteroid_mars = transfer_asteroid_mars /3600 /24;
-transfer_mars_earth = transfer_mars_earth /3600 /24;
+transfer_asteroid_mars = floor(transfer_asteroid_mars /3600 /24);
+transfer_mars_earth = floor(transfer_mars_earth /3600 /24);
 
 % Test the impact of the angular precision
 
@@ -107,18 +107,40 @@ margin = 30;     % days
 minimum_delta_v = zeros(size(window_starts));
 transfer_costs_porkchops = cell(numel(window_starts), 1);
 
-parfor k = 1:size(window_starts, 2)
+for k = 1:size(window_starts, 2)
     departure_window      = window_starts(k) - margin ...
                             : 1 ...
                             : window_ends(k) + margin;
 
-    gravity_assist_window = window_starts(k) + transfer_asteroid_mars - 2*margin ...
+    gravity_assist_window = window_starts(k) + transfer_asteroid_mars - margin ...
                             : 1 ...
-                            : window_ends(k) + transfer_asteroid_mars + 2*margin;
+                            : window_ends(k) + transfer_asteroid_mars + margin;
 
-    arrival_window        = window_starts(k) + transfer_asteroid_mars + transfer_mars_earth - 3*margin ...
+    arrival_window        = window_starts(k) + transfer_asteroid_mars + transfer_mars_earth - margin ...
                             : 1 ...
-                            : window_ends(k) + transfer_asteroid_mars + transfer_mars_earth + 3*margin;
+                            : window_ends(k) + transfer_asteroid_mars + transfer_mars_earth + margin;
+
+    % Plot the asteroid and planet position at times of manœvre
+    figure(k+1)
+    [cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, departure_window(1));
+    [cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, gravity_assist_window(1));
+    [cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, arrival_window(1));
+    [cartesian_asteroid_0, ~] = compute_asteroid_cartesian(id_asteroid, departure_window(end));
+    [cartesian_earth_0, ~] = compute_planet_cartesian(id_earth, gravity_assist_window(end));
+    [cartesian_mars_0, ~] = compute_planet_cartesian(id_mars, arrival_window(end));
+    
+    plot_orbit(cartesian_asteriod,time_asteroid, plot_sun=true)
+    hold on
+    plot_orbit(cartesian_earth, time_earth)
+    hold on
+    plot_orbit(cartesian_mars, time_mars)
+    hold on
+    plot_orbit(cartesian_asteroid_0, time_earth)
+    hold on
+    plot_orbit(cartesian_earth_0, time_earth)
+    hold on
+    plot_orbit(cartesian_mars_0, time_mars)
+    hold off
 
     transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
 end

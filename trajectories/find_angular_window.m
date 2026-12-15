@@ -47,6 +47,9 @@ function [angle_1, angle_2, transfer_time_1, transfer_time_2] = find_angular_win
     period_3 = 2 * pi / sqrt(mu_Sun / avg_radius_3^3);
 
     % Find the corresponding angles at departure time
-    angle_1 = pi - 2* pi * transfer_time_1/period_2;
-    angle_2 = 2*pi - pi * (transfer_time_2 + transfer_time_1) / period_3;
+    raw_angle_1 = pi - pi * transfer_time_1/period_2;
+    raw_angle_2 = 2*pi - pi * (transfer_time_2 + transfer_time_1) / period_3;
+
+    angle_1 = atan2(sin(raw_angle_1), cos(raw_angle_1));
+    angle_2 = atan2(sin(raw_angle_2), cos(raw_angle_2));
 end
