@@ -175,8 +175,8 @@ end
 
 
 [cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000_departure_trans1(dep_opt));
-[cartesian_mars_trans, time_earth] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans1(arr_opt));
-[cartesian_earth_trans, time_mars] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans2(finish_opt));
+[cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans1(arr_opt));
+[cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans2(finish_opt));
 
 
 TOF_trans1 = (mjd2000_arrive_trans1(arr_opt) - mjd2000_departure_trans1(dep_opt))*24*3600;
@@ -229,7 +229,7 @@ n_asteroid = (2*pi) / period_asteroid;
 n_mars = (2*pi) / period_mars;
 n_earth = (2*pi) / period_earth;
 
-T_synodic1 = ((2*pi) / abs(n_asteroid - n_mars)) / (3600*24);
+T_synodic1 = ((2*pi) / abs(n_asteroid - n_mars)) / (3600*24); 
 T_synodic2 = ((2*pi) / abs(n_asteroid - n_earth)) / (3600*24);
  
 % due to the fact that the first synodic period is approximately 1414 days
@@ -237,8 +237,21 @@ T_synodic2 = ((2*pi) / abs(n_asteroid - n_earth)) / (3600*24);
 % of +-100 days every 1500 days. In this way the positions should be
 % approximately positioned in the same way
 
-mjd2000_departure_windows = mjd2000_departure_trans1(dep_opt) : 1500 : date2mjd2000(last_date);
+mjd2000_departure_windows1 = mjd2000_departure_trans1(dep_opt) : 1500 : date2mjd2000(last_date);
 mjd2000_departure_windows2 = mjd2000_departure_trans1(dep_opt) : -1500 : date2mjd2000(start_date);
+mjd2000_departure_windows = [mjd2000_departure_windows2, mjd2000_departure_windows1(2:end)];
 
+first_date_windows = NaN(numel(mjd2000_departure_windows), 1);
+last_date_windows = NaN(numel(mjd2000_departure_windows), 1);
+p = numel(mjd2000_departure_windows2);
+m = numel(mjd2000_departure_windows1);
+for k = p : -1 : 1
+    first_date_windows(p+1-k,:) = mjd2000_departure_windows2(k) - k*50;
+    last_date_windows(p+1-k,:) = mjd2000_departure_windows2(k) + k*50;
+end
 
+for k = 2:m
+    first_date_windows(m +k -1, :) = mjd2000_departure_windows1(k) - k*50;
+    last_date_windows(m +k -1,:) = mjd2000_departure_windows1(k) + k*50;
+end
 
