@@ -7,7 +7,7 @@ function [cartesian, time] = compute_planet_cartesian(body, mjd2000, periods, it
     % INPUT:
     % body [1]                  - Integer id of the studied body
     % mjd2000 [1]               - Starting date in MJD2000 format
-    % period [1]                - Length of the period [T (s)]
+    % periods [1]               - Number of periods to calculate
     % iterations_per_period [1] - Number of instants per period to appear in the time segment [T^-1 (s^-1)]
     %
     % OUTPUT:
