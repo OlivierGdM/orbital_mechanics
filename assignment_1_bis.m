@@ -70,6 +70,9 @@ hold off
 
 [angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth);
 
+transfer_asteroid_mars = transfer_asteroid_mars /3600 /24;
+transfer_mars_earth = transfer_mars_earth /3600 /24;
+
 % Test the impact of the angular precision
 
 % precisions = [deg2rad(5), deg2rad(10), deg2rad(15), deg2rad(20)];
@@ -98,7 +101,7 @@ end
 % Calculate minimum delta V on estimated windows
 % -------------------------------------
 
-% Make windows wider to counterbalance the effects of previous estimations
+% Give some margin to the windows to compensate for the previous approximations
 margin = 30;     % days
 
 minimum_delta_v = zeros(size(window_starts));

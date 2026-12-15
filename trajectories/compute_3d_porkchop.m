@@ -4,9 +4,9 @@ function deltaV_tot = compute_3d_porkchop(departure_window, gravity_assist_windo
     dim_gravity_assist = numel(gravity_assist_window);
     dim_arrival        = numel(arrival_window);
 
-    mu_sun = astroConstants(4);
+    mu_sun  = astroConstants(4);
     mu_mars = astroConstants(14);
-    AU = astroConstants(2);
+    AU      = astroConstants(2);
 
     deltaV_tot = NaN(dim_departure, dim_gravity_assist, dim_arrival);
 
