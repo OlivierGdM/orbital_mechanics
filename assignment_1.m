@@ -215,10 +215,30 @@ plot_orbit(cartesian_mars_trans, time_mars)
 plot_orbit(cartesian_trans1, time_trans1)
 plot_orbit(cartesian_trans2, time_trans2)
 
+%% evaluation of the windows 
+
 mjd20002date(mjd2000_departure_trans1(dep_opt))
 mjd20002date(mjd2000_arrive_trans1(arr_opt))
 mjd20002date(mjd2000_arrive_trans2(finish_opt)) 
 
+% now that we have an approximation of how the planets should be positioned
+% we try to evaluate the synodic period in order to find the windows where
+% the planets are positioned in the same way in the 30 years. 
+
+n_asteroid = (2*pi) / period_asteroid;
+n_mars = (2*pi) / period_mars;
+n_earth = (2*pi) / period_earth;
+
+T_synodic1 = ((2*pi) / abs(n_asteroid - n_mars)) / (3600*24);
+T_synodic2 = ((2*pi) / abs(n_asteroid - n_earth)) / (3600*24);
+ 
+% due to the fact that the first synodic period is approximately 1414 days
+% and the second synodic period is 502 days, the idea is to take a window
+% of +-100 days every 1500 days. In this way the positions should be
+% approximately positioned in the same way
+
+mjd2000_departure_windows = mjd2000_departure_trans1(dep_opt) : 1500 : date2mjd2000(last_date);
+mjd2000_departure_windows2 = mjd2000_departure_trans1(dep_opt) : -1500 : date2mjd2000(start_date);
 
 
 
