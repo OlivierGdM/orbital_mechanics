@@ -21,7 +21,7 @@ function possible_departures = find_time_window(id_asteroid, body_1, body_2, ang
     % VERSIONS
     % 2026-12-13: First version
 
-    [ref_angle_1, ref_angle_2] = find_angular_window(id_asteroid, body_1, body_2);
+    [ref_angle_1, ref_angle_2, ~] = find_angular_window(id_asteroid, body_1, body_2);
 
     possible_departures = false(size(time_span));
 
