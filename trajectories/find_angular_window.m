@@ -1,6 +1,6 @@
 function [angle_1, angle_2] = find_angular_window(id_asteroid, body_1, body_2)
-    % find_angular_window - Function that gives a rough estimation of the angle between [Sun, body_1) and [Sun, body_2) and the angle between [Sun, body_1) and 
-    %                       [Sun, body_2) for a transfer from asteroid to body_2 with a gravity assist around body_1.
+    % find_angular_window - Function that gives a rough estimation of the angle between [Sun, id_asteroid) and [Sun, body_1) and the angle between [Sun, id_asteroid) and 
+    %                       [Sun, body_2) at the time of departure for a transfer from asteroid to body_2 with a gravity assist around body_1.
     %                       We approximate the trajectories of the bodies into circular orbits, and compute the angles for a Hohmann transfers.
     %
     % PROTOTYPE:
@@ -13,7 +13,7 @@ function [angle_1, angle_2] = find_angular_window(id_asteroid, body_1, body_2)
     %
     % OUTPUT:
     % angule_1 [1] - Angle between [Sun, id_asteroid) and [Sun, body_1)
-    % angule_2 [1] - Angle between [Sun, body_1) and [Sun, body_2)
+    % angule_2 [1] - Angle between [Sun, id_asteroid) and [Sun, body_2)
     %
     % CONTRIBUTORS:
     % Olivier GdM
