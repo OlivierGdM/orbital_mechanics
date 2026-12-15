@@ -68,17 +68,20 @@ hold off
 % Find good transfer windows
 % -------------------------------------
 
-[angle_asteroid_mars, angle_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth);
+[angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth);
 
+% Test the impact of the angular precision
 
-precisions = [deg2rad(5), deg2rad(10), deg2rad(15), deg2rad(20)];
-results = cell(numel(precisions), 1);
+% precisions = [deg2rad(5), deg2rad(10), deg2rad(15), deg2rad(20)];
+precisions = [deg2rad(20)]; 
+
+precision_results = cell(numel(precisions), 1);
 
 for k = 1:numel(precisions)
     possible_departures = find_time_window(id_asteroid, id_earth, id_mars, precisions(k), entire_time_span);
     indices = find(possible_departures);
     if isempty(indices)
-        results{k} = table([], [], [], 'VariableNames', {'Start', 'End', 'Size'});
+        precision_results{k} = table([], [], [], 'VariableNames', {'Start', 'End', 'Size'});
         continue
     end
     breaks = [0; find(diff(indices) > 1)'; numel(indices)];
@@ -86,5 +89,33 @@ for k = 1:numel(precisions)
     window_starts = cellfun(@(x) entire_time_span(x(1)), groups);
     window_ends = cellfun(@(x) entire_time_span(x(end)), groups);
     window_sizes = cellfun(@numel, groups);
-    results{k} = table(window_starts', window_ends', window_sizes', 'VariableNames', {'Start', 'End', 'Size'});
+    precision_results{k} = table(window_starts', window_ends', window_sizes', 'VariableNames', {'Start', 'End', 'Size'});
+end
+
+
+
+% -------------------------------------
+% Calculate minimum delta V on estimated windows
+% -------------------------------------
+
+% Make windows wider to counterbalance the effects of previous estimations
+margin = 30;     % days
+
+minimum_delta_v = zeros(size(window_starts));
+transfer_costs_porkchops = cell(numel(window_starts), 1);
+
+parfor k = 1:size(window_starts, 2)
+    departure_window      = window_starts(k) - margin ...
+                            : 1 ...
+                            : window_ends(k) + margin;
+
+    gravity_assist_window = window_starts(k) + transfer_asteroid_mars - 2*margin ...
+                            : 1 ...
+                            : window_ends(k) + transfer_asteroid_mars + 2*margin;
+
+    arrival_window        = window_starts(k) + transfer_asteroid_mars + transfer_mars_earth - 3*margin ...
+                            : 1 ...
+                            : window_ends(k) + transfer_asteroid_mars + transfer_mars_earth + 3*margin;
+
+    transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
 end
