@@ -1,0 +1,90 @@
+%
+% Created on nov 27 2026
+%
+
+% clc; close all; clear; 
+
+addpath("./general_functions");
+addpath("./om_functions");
+addpath("./trajectories");
+addpath("./time_conversion");
+
+% -------------------------------------
+% Simulation parameters
+% -------------------------------------
+periods = 1;
+iterations_per_period = 10000;
+
+id_asteroid = 549083;
+id_earth = 3;
+id_mars = 4;
+
+
+mu_sun = astroConstants(4); % gravitational constant of the sun 
+mu_mars = astroConstants(14);
+AU = astroConstants(2);
+
+start_date = [2030, 1, 1, 0, 0, 0];
+start_date_mjd2000 = date2mjd2000(start_date);
+end_date = [2060, 1, 1, 0, 0, 0];
+end_date_mjd2000 = date2mjd2000(end_date);
+
+entire_time_span = start_date_mjd2000 : 1 : end_date_mjd2000;
+
+% -------------------------------------
+% Visualize the initial trajectories of the bodies
+% -------------------------------------
+
+[cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, start_date_mjd2000);
+[cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, start_date_mjd2000);
+[cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, start_date_mjd2000);
+
+% % transform the cartesian element to keplerian element 
+
+% kepler_asteroid = cartesian2kepler(cartesian_asteriod, mu_sun);
+% kepler_earth = cartesian2kepler(cartesian_earth, mu_sun);
+% kepler_mars = cartesian2kepler(cartesian_mars, mu_sun);
+
+% period_asteroid = 2*pi*sqrt( kepler_asteroid(1)^3/mu_sun ); % Orbital period [s]
+% period_earth = 2*pi*sqrt( kepler_earth(1)^3/mu_sun ); % Orbital period [s]
+% period_mars = 2*pi*sqrt( kepler_mars(1)^3/mu_sun ); % Orbital period [s]
+
+
+plot_orbit(cartesian_asteriod,time_asteroid, plot_sun=true)
+hold on
+plot_orbit(cartesian_earth, time_earth)
+hold on
+plot_orbit(cartesian_mars, time_mars)
+hold off
+
+
+% last_date_asteroid = mjd20002date(start_date_mjd2000 + period_asteroid/(24*60*60));
+% last_date_mars = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60));
+% last_date_earth = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60) + period_earth/(24*60*60));
+
+
+
+% -------------------------------------
+% Find good transfer windows
+% -------------------------------------
+
+[angle_asteroid_mars, angle_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth);
+
+
+precisions = [deg2rad(5), deg2rad(10), deg2rad(15), deg2rad(20)];
+results = cell(numel(precisions), 1);
+
+for k = 1:numel(precisions)
+    possible_departures = find_time_window(id_asteroid, id_earth, id_mars, precisions(k), entire_time_span);
+    indices = find(possible_departures);
+    if isempty(indices)
+        results{k} = table([], [], [], 'VariableNames', {'Start', 'End', 'Size'});
+        continue
+    end
+    breaks = [0; find(diff(indices) > 1)'; numel(indices)];
+    groups = arrayfun(@(j) indices(breaks(j)+1:breaks(j+1)), 1:numel(breaks)-1, 'UniformOutput', false);
+    window_starts = cellfun(@(x) entire_time_span(x(1)), groups);
+    window_ends = cellfun(@(x) entire_time_span(x(end)), groups);
+    window_sizes = cellfun(@numel, groups);
+    results{k} = table(window_starts', window_ends', window_sizes', 'VariableNames', {'Start', 'End', 'Size'});
+end
