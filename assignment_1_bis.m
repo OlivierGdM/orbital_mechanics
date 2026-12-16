@@ -68,7 +68,9 @@ hold off
 % Find good transfer windows
 % -------------------------------------
 
-[angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth);
+flight_angle_1 = deg2rad(135);
+flight_angle_2 = deg2rad(135);
+[angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth, flight_angle_1, flight_angle_2);
 
 transfer_asteroid_mars = floor(transfer_asteroid_mars /3600 /24);
 transfer_mars_earth = floor(transfer_mars_earth /3600 /24);
@@ -81,7 +83,7 @@ precisions = [deg2rad(20)];
 precision_results = cell(numel(precisions), 1);
 
 for k = 1:numel(precisions)
-    possible_departures = find_time_window(id_asteroid, id_mars, id_earth, precisions(k), entire_time_span);
+    possible_departures = find_time_window(id_asteroid, id_mars, id_earth, precisions(k), entire_time_span, flight_angle_1, flight_angle_2);
     indices = find(possible_departures);
     if isempty(indices)
         precision_results{k} = table([], [], [], 'VariableNames', {'Start', 'End', 'Size'});
@@ -102,12 +104,12 @@ end
 % -------------------------------------
 
 % Give some margin to the windows to compensate for the previous approximations
-margin = 10;     % days
+margin = 30;     % days
 
 minimum_delta_v = zeros(size(window_starts));
 transfer_costs_porkchops = cell(numel(window_starts), 1);
 
-for k = 1:size(window_starts, 2)
+parfor k = 1:size(window_starts, 2)
     departure_window      = window_starts(k) - margin ...
                             : 1 ...
                             : window_ends(k) + margin;
@@ -130,17 +132,12 @@ for k = 1:size(window_starts, 2)
     [cartesian_mars_0, ~] = compute_planet_cartesian(id_mars, gravity_assist_window(end));
     
     plot_orbit(cartesian_asteriod,time_asteroid, plot_sun=true)
-    hold on
     plot_orbit(cartesian_earth, time_earth)
-    hold on
     plot_orbit(cartesian_mars, time_mars)
-    hold on
     plot_orbit(cartesian_asteroid_0, time_asteroid)
-    hold on
     plot_orbit(cartesian_earth_0, time_earth)
-    hold on
     plot_orbit(cartesian_mars_0, time_mars)
     hold off
 
-    % transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
+    transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
 end

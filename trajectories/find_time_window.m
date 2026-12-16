@@ -1,4 +1,4 @@
-function possible_departures = find_time_window(id_asteroid, body_1, body_2, angular_precision, time_span)
+function possible_departures = find_time_window(id_asteroid, body_1, body_2, angular_precision, time_span, flight_angle_1, flight_angle_2)
     % find_time_window - Function that gives a list of dates when the departure asteroid, body_1 and body_2 are roughly favorably aligned at angles wich 
     %                    allow for a good transfer form asteroid to body_2 via a gravity assist around body_1.
     % 
@@ -11,6 +11,8 @@ function possible_departures = find_time_window(id_asteroid, body_1, body_2, ang
     % body_2 [1]            - Integer id of the planet arrived to
     % angular_precision [1] - Aperture of the angular window for body_1 and body_2 with regards to id_asteroid to accept a position as a valid departure position [rad]
     % time_span [1xN]       - List of times for which to calculate positions in mjd2000 format [T]
+    % flight_angle_1 [1] - Flight angle traveled between asteroid and body_1 [rad]
+    % flight_angle_2 [1] - Flight angle traveled between body_1 and body_2 [rad]
     % 
     % OUTPUT:
     % possible_departures [1xN] - List of booleans corresponding to times at which the bodies are favorably aligned for a transfer
@@ -21,7 +23,7 @@ function possible_departures = find_time_window(id_asteroid, body_1, body_2, ang
     % VERSIONS
     % 2026-12-13: First version
 
-    [ref_angle_1, ref_angle_2, ~] = find_angular_window(id_asteroid, body_1, body_2);
+    [ref_angle_1, ref_angle_2, ~] = find_angular_window(id_asteroid, body_1, body_2, flight_angle_1, flight_angle_2);
 
     possible_departures = false(size(time_span));
 
