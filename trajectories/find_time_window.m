@@ -35,15 +35,16 @@ function possible_departures = find_time_window(id_asteroid, body_1, body_2, ang
         [keplerian_3, ~] = uplanet(date, body_2);
 
         % Angles calculated by projecting the angles on the ecliptic plane, using the cotangent formula
-        raw_angle_1 =  keplerian_1(4) + atan2(cos(keplerian_1(3))*sin(keplerian_1(5) + keplerian_1(6)), cos(keplerian_1(5) + keplerian_1(6))) ...
-                     -(keplerian_2(4) + atan2(cos(keplerian_2(3))*sin(keplerian_2(5) + keplerian_2(6)), cos(keplerian_2(5) + keplerian_2(6))));
+        raw_angle_1 =  keplerian_2(4) + atan2(cos(keplerian_2(3))*sin(keplerian_2(5) + keplerian_2(6)), cos(keplerian_2(5) + keplerian_2(6))) ...
+                     -(keplerian_1(4) + atan2(cos(keplerian_1(3))*sin(keplerian_1(5) + keplerian_1(6)), cos(keplerian_1(5) + keplerian_1(6))));
 
-        raw_angle_2 =  keplerian_1(4) + atan2(cos(keplerian_1(3))*sin(keplerian_1(5) + keplerian_1(6)), cos(keplerian_1(5) + keplerian_1(6))) ...
-                     -(keplerian_3(4) + atan2(cos(keplerian_3(3))*sin(keplerian_3(5) + keplerian_3(6)), cos(keplerian_3(5) + keplerian_3(6))));
+        raw_angle_2 =  keplerian_3(4) + atan2(cos(keplerian_3(3))*sin(keplerian_3(5) + keplerian_3(6)), cos(keplerian_3(5) + keplerian_3(6))) ...
+                     -(keplerian_1(4) + atan2(cos(keplerian_1(3))*sin(keplerian_1(5) + keplerian_1(6)), cos(keplerian_1(5) + keplerian_1(6))));
 
         angle_1 = atan2(sin(raw_angle_1), cos(raw_angle_1));
         angle_2 = atan2(sin(raw_angle_2), cos(raw_angle_2));
     
-        possible_departures(k) = (abs(angle_1 - ref_angle_1) < angular_precision) & (abs(angle_2 - ref_angle_2) < angular_precision);
+        possible_departures(k) = (abs(atan2(sin(angle_1 - ref_angle_1), cos(angle_1 - ref_angle_1))) < angular_precision) ...
+                               & (abs(atan2(sin(angle_2 - ref_angle_2), cos(angle_2 - ref_angle_2))) < angular_precision);
     end
 end
