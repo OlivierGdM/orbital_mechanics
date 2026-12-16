@@ -67,38 +67,55 @@ hold off
 
 
 % -------------------------------------
-% Find good transfer windows
+% Calculate transfer windows
 % -------------------------------------
 
-% To do : combine Hohmann, type I and type II transfer windows and append to one list
+margin = 30;     % days
+precision = deg2rad(20); 
+flight_angles = [deg2rad(135), pi, deg2rad(270)];
+tranfer_types = ["I", "H", "II"];
+transfer_windows = {};
 
-flight_angle_1 = deg2rad(135);
-flight_angle_2 = deg2rad(135);
-[angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth, flight_angle_1, flight_angle_2);
+for k = 1:size(flight_angles, 2)
+    for l = 1:size(flight_angles, 2)
+    
+        flight_angle_1 = flight_angles(k);
+        flight_angle_2 = flight_angles(l);
 
-transfer_asteroid_mars = floor(transfer_asteroid_mars /3600 /24);
-transfer_mars_earth = floor(transfer_mars_earth /3600 /24);
+        % Calculate transfer time from ideal flight angles
+        [~, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth, flight_angle_1, flight_angle_2);
+        transfer_asteroid_mars = floor(transfer_asteroid_mars /3600 /24);
+        transfer_mars_earth = floor(transfer_mars_earth /3600 /24);
 
-% Test the impact of the angular precision
+        % Find time windows for given flight angles
+        possible_departures = find_time_window(id_asteroid, id_mars, id_earth, precision, entire_time_span, flight_angle_1, flight_angle_2);
 
-% precisions = [deg2rad(5), deg2rad(10), deg2rad(15), deg2rad(20)];
-precisions = [deg2rad(20)]; 
+        % Group consecutive valid days to form proto-windows
+        indices = find(possible_departures);
+        breaks = [0; find(diff(indices) > 1)'; numel(indices)];
+        groups = arrayfun(@(j) indices(breaks(j)+1:breaks(j+1)), 1:numel(breaks)-1, 'UniformOutput', false);
+        window_starts = cellfun(@(x) entire_time_span(x(1)), groups);
+        window_ends = cellfun(@(x) entire_time_span(x(end)), groups);
 
-precision_results = cell(numel(precisions), 1);
+        % Compute actual time windows from the proto-windows and save them
+        for m = 1:numel(window_starts)
+            departure_window      = window_starts(m) - margin ...
+                                    : 1 ...
+                                    : window_ends(m) + margin;
 
-for k = 1:numel(precisions)
-    possible_departures = find_time_window(id_asteroid, id_mars, id_earth, precisions(k), entire_time_span, flight_angle_1, flight_angle_2);
-    indices = find(possible_departures);
-    if isempty(indices)
-        precision_results{k} = table([], [], [], 'VariableNames', {'Start', 'End', 'Size'});
-        continue
+            gravity_assist_window = window_starts(m) + transfer_asteroid_mars - 2*margin ...
+                                    : 1 ...
+                                    : window_ends(m) + transfer_asteroid_mars + 2*margin;
+
+            arrival_window        = window_starts(m) + transfer_asteroid_mars + transfer_mars_earth - 3*margin ...
+                                    : 1 ...
+                                    : window_ends(m) + transfer_asteroid_mars + transfer_mars_earth + 3*margin;
+            
+            tranfer_type = join([tranfer_types(k), tranfer_types(l)], "-");
+
+            transfer_windows(end + 1, :) = {departure_window, gravity_assist_window, arrival_window, tranfer_type};
+        end
     end
-    breaks = [0; find(diff(indices) > 1)'; numel(indices)];
-    groups = arrayfun(@(j) indices(breaks(j)+1:breaks(j+1)), 1:numel(breaks)-1, 'UniformOutput', false);
-    window_starts = cellfun(@(x) entire_time_span(x(1)), groups);
-    window_ends = cellfun(@(x) entire_time_span(x(end)), groups);
-    window_sizes = cellfun(@numel, groups);
-    precision_results{k} = table(window_starts', window_ends', window_sizes', 'VariableNames', {'Start', 'End', 'Size'});
 end
 
 
@@ -111,26 +128,17 @@ end
 % - remove plots
 % - save windows 
 
-% Give some margin to the windows to compensate for the previous approximations
-margin = 30;     % days
 
-transfer_costs_porkchops = cell(numel(window_starts), 1);
-results_table = table('Size', [size(window_starts, 2), 6], ...
-    'VariableTypes', {'double', 'double', 'double', 'double', 'double', 'double'}, ...
-    'VariableNames', {'Dep_MJD2000', 'GA_MJD2000', 'Arr_MJD2000', 'TOF1_days', 'TOF2_days', 'DeltaV_min'});
+transfer_costs_porkchops = cell(size(transfer_windows, 1), 1);
+results_table = table('Size', [size(transfer_windows, 1), 7], ...
+                      'VariableTypes', {'double', 'double', 'double', 'double', 'double', 'double', 'string'}, ...
+                      'VariableNames', {'Dep_MJD2000', 'GA_MJD2000', 'Arr_MJD2000', 'TOF1_days', 'TOF2_days', 'DeltaV_min', 'Type'});
 
-parfor k = 1:size(window_starts, 2)
-    departure_window      = window_starts(k) - margin ...
-                            : 1 ...
-                            : window_ends(k) + margin;
+parfor k = 1:size(transfer_windows, 1)
 
-    gravity_assist_window = window_starts(k) + transfer_asteroid_mars - 2*margin ...
-                            : 1 ...
-                            : window_ends(k) + transfer_asteroid_mars + 2*margin;
-
-    arrival_window        = window_starts(k) + transfer_asteroid_mars + transfer_mars_earth - 3*margin ...
-                            : 1 ...
-                            : window_ends(k) + transfer_asteroid_mars + transfer_mars_earth + 3*margin;
+    departure_window      = transfer_windows{k, 1};
+    gravity_assist_window = transfer_windows{k, 2};
+    arrival_window        = transfer_windows{k, 3};
 
     % % Plot the asteroid and planet position at times of manœvre
     % figure()
@@ -157,55 +165,55 @@ parfor k = 1:size(window_starts, 2)
     [dep_opt, ga_opt, arr_opt] = ind2sub(size(transfer_costs_porkchops{k}), idx);
 
     if isnan(deltaV_min)
-        results_table(k, :) = {NaN, NaN, NaN, NaN, NaN, NaN};
+        results_table(k, :) = {NaN, NaN, NaN, NaN, NaN, NaN, transfer_windows{k, 4}};
     else
         t_dep = departure_window(dep_opt);
         t_ga  = gravity_assist_window(ga_opt);
         t_arr = arrival_window(arr_opt);
-        results_table(k, :) = {t_dep, t_ga, t_arr, t_ga - t_dep, t_arr - t_ga, deltaV_min};
+        results_table(k, :) = {t_dep, t_ga, t_arr, t_ga - t_dep, t_arr - t_ga, deltaV_min, transfer_windows{k, 4}};
     end
 
-    % Plot the trajectories
-    [cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, departure_window(dep_opt));
-    [cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, gravity_assist_window(ga_opt));
-    [cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, arrival_window(arr_opt));
+    % % Plot the trajectories
+    % [cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, departure_window(dep_opt));
+    % [cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, gravity_assist_window(ga_opt));
+    % [cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, arrival_window(arr_opt));
 
 
-    TOF_trans1 = (gravity_assist_window(ga_opt) - departure_window(dep_opt))*24*3600;
-    [~,~,~,~,VI_trans1,VF_trans1,TPAR_trans1,THETA_trans1] = lambertMR(cartesian_asteriod_trans(1:3,1),cartesian_mars_trans(1:3,1),TOF_trans1,mu_sun,0,0,0,0);
+    % TOF_trans1 = (gravity_assist_window(ga_opt) - departure_window(dep_opt))*24*3600;
+    % [~,~,~,~,VI_trans1,VF_trans1,TPAR_trans1,THETA_trans1] = lambertMR(cartesian_asteriod_trans(1:3,1),cartesian_mars_trans(1:3,1),TOF_trans1,mu_sun,0,0,0,0);
 
-    position0 = [cartesian_asteriod_trans(1:3,1);VI_trans1'];
-    kepler_trans1 = cartesian2kepler(position0, mu_sun);
-    theta_start = kepler_trans1(6);
-    cartesian_trans1 = [];
-    for l = theta_start:0.01: (theta_start + THETA_trans1)
-        kepler_trans1(6) = l;
-        cartesian_trans1(:, end+1) = kepler2cartesian(kepler_trans1, mu_sun);
-    end
+    % position0 = [cartesian_asteriod_trans(1:3,1);VI_trans1'];
+    % kepler_trans1 = cartesian2kepler(position0, mu_sun);
+    % theta_start = kepler_trans1(6);
+    % cartesian_trans1 = [];
+    % for l = theta_start:0.01: (theta_start + THETA_trans1)
+    %     kepler_trans1(6) = l;
+    %     cartesian_trans1(:, end+1) = kepler2cartesian(kepler_trans1, mu_sun);
+    % end
 
-    time_trans1 = linspace( departure_window(dep_opt), gravity_assist_window(ga_opt), size(cartesian_trans1, 2));
+    % time_trans1 = linspace( departure_window(dep_opt), gravity_assist_window(ga_opt), size(cartesian_trans1, 2));
 
-    TOF_trans2 = (arrival_window(arr_opt) - gravity_assist_window(ga_opt))*24*3600;
-    [~,~,~,~,VI_trans2,VF_trans2,TPAR_trans2,THETA_trans2] = lambertMR(cartesian_mars_trans(1:3,1),cartesian_earth_trans(1:3,1),TOF_trans2,mu_sun,0,0,0,0);
+    % TOF_trans2 = (arrival_window(arr_opt) - gravity_assist_window(ga_opt))*24*3600;
+    % [~,~,~,~,VI_trans2,VF_trans2,TPAR_trans2,THETA_trans2] = lambertMR(cartesian_mars_trans(1:3,1),cartesian_earth_trans(1:3,1),TOF_trans2,mu_sun,0,0,0,0);
 
-    position0_trans2 = [cartesian_mars_trans(1:3,1);VI_trans2'];
-    kepler_trans2 = cartesian2kepler(position0_trans2, mu_sun);
-    theta_start_trans2 = kepler_trans2(6);
-    cartesian_trans2 = [];
-    for l = theta_start_trans2:0.01: (theta_start_trans2 + THETA_trans2)
-        kepler_trans2(6) = l;
-        cartesian_trans2(:, end+1) = kepler2cartesian(kepler_trans2, mu_sun);
-    end
+    % position0_trans2 = [cartesian_mars_trans(1:3,1);VI_trans2'];
+    % kepler_trans2 = cartesian2kepler(position0_trans2, mu_sun);
+    % theta_start_trans2 = kepler_trans2(6);
+    % cartesian_trans2 = [];
+    % for l = theta_start_trans2:0.01: (theta_start_trans2 + THETA_trans2)
+    %     kepler_trans2(6) = l;
+    %     cartesian_trans2(:, end+1) = kepler2cartesian(kepler_trans2, mu_sun);
+    % end
 
-    time_trans2 = linspace( gravity_assist_window(ga_opt), arrival_window(arr_opt), size(cartesian_trans2, 2));
+    % time_trans2 = linspace( gravity_assist_window(ga_opt), arrival_window(arr_opt), size(cartesian_trans2, 2));
 
-    figure()
-    plot_orbit(cartesian_asteriod_trans,time_asteroid, plot_sun=true)
-    plot_orbit(cartesian_earth_trans, time_earth)
-    plot_orbit(cartesian_mars_trans, time_mars)
-    plot_orbit(cartesian_trans1, time_trans1)
-    plot_orbit(cartesian_trans2, time_trans2)
-    hold off
+    % figure()
+    % plot_orbit(cartesian_asteriod_trans,time_asteroid, plot_sun=true)
+    % plot_orbit(cartesian_earth_trans, time_earth)
+    % plot_orbit(cartesian_mars_trans, time_mars)
+    % plot_orbit(cartesian_trans1, time_trans1)
+    % plot_orbit(cartesian_trans2, time_trans2)
+    % hold off
 end
 
 
@@ -218,6 +226,6 @@ end
 % - Refine window plotter
 % - Plot transfer trajectories with the windows too
 
-for k = 1:size(window_starts, 2)
+% for k = 1:size(window_starts, 2)
 
-end
+% end
