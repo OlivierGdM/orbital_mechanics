@@ -60,20 +60,19 @@ last_date_earth = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60) + per
 
 %% evaluation of homann transfer 
 
-rp_asteroid = (2*kepler_asteroid(1) - kepler_asteroid(1)*kepler_asteroid(2)) / 2;
-ra_asteroid = rp_asteroid + kepler_asteroid(1)*kepler_asteroid(2);
+rp_asteroid = kepler_asteroid(1) * (1 - kepler_asteroid(2));
+ra_asteroid = kepler_asteroid(1) * (1 + kepler_asteroid(2));
 
-rp_mars = (2*kepler_mars(1) - kepler_mars(1)*kepler_mars(2)) / 2;
-ra_mars = rp_mars +  kepler_mars(1)*kepler_mars(2);
+rp_mars = kepler_mars(1) * (1 - kepler_mars(2));
+ra_mars = kepler_mars(1) * (1 + kepler_mars(2));
 
-rp_earth = (2*kepler_earth(1) - kepler_earth(1)*kepler_earth(2)) / 2;
-ra_earth = rp_earth + kepler_earth(1)*kepler_earth(2);
+rp_earth = kepler_earth(1) * (1 - kepler_earth(2));
+ra_earth = kepler_earth(1) * (1 + kepler_earth(2));
 
 a_trans1_homann = (rp_asteroid + ra_mars) / 2;
-period_trans1_homann = pi*sqrt( a_trans1_homann^3/mu_sun ) / (3600 * 24)
-
-a_trans2_homann = (rp_mars + ra_earth) / 2;
-period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) / (3600 * 24)
+period_trans1_homann = pi*sqrt( a_trans1_homann^3/mu_sun ) ;
+a_trans2_homann = (ra_mars + rp_earth) / 2;
+period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) ;
 
 %% -------------------------------------
 % Initial evaluation of deltaVs in order to find a window 
@@ -110,7 +109,7 @@ for dep = 1:dim_departures_trans1
 
 
         TOF = (mjd2000_arrive_trans1(arr) - mjd2000_departure_trans1(dep))*24*3600;
-        if TOF<=0
+        if TOF < period_trans1_homann*0.3 || TOF > period_trans1_homann*2.1
             continue;
         end
 
@@ -134,7 +133,7 @@ for dep = 1:dim_departures_trans1
 
 
             TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
-            if TOF <= 0
+            if TOF < period_trans2_homann*0.3 || TOF > period_trans2_homann*2.1
                 continue;
             end
 
@@ -307,7 +306,7 @@ for t = 1:numel(mjd2000_departure_windows)
 
 
             TOF = (mjd2000_arrive_trans1(arr) - mjd2000_departure_trans1(dep))*24*3600;
-            if TOF<=0
+            if TOF < period_trans1_homann*0.3 || TOF > period_trans1_homann*2.1
                 continue;
             end
 
@@ -331,7 +330,7 @@ for t = 1:numel(mjd2000_departure_windows)
 
 
                 TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
-                if TOF <= 0
+                if TOF < period_trans2_homann*0.3 || TOF > period_trans2_homann*2.1
                     continue;
                 end
 
@@ -401,7 +400,7 @@ ub = x0 + 30;
 options = optimoptions('fmincon', 'Algorithm','sqp', 'Display','iter', ...
     'FiniteDifferenceStepSize',1e-6);
 
-[x_opt, dv_opt] = fmincon(@(x) costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU), ...
+[x_opt, dv_opt] = fmincon(@(x) costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU, period_trans1_homann, period_trans2_homann), ...
     x0, [],[],[],[], lb, ub, [], options);
 
 date_dep_opt = mjd20002date(x_opt(1))
@@ -415,7 +414,7 @@ dv_opt                               % [km/s]
 
 %% anonymous function
 
-function dv = costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU)
+function dv = costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU, period_trans1_homann, period_trans2_homann)
 
     [kep_dep,~, ~] = ephAsteroids( x(1), id_asteroid );
     
@@ -431,7 +430,7 @@ function dv = costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU)
     
     
     TOF = (x(2) - x(1))*24*3600;
-    if TOF<=0
+    if TOF < period_trans1_homann*0.3 || TOF > period_trans1_homann*2.1
         dv = 1e3;
         return;
     end
@@ -458,7 +457,7 @@ function dv = costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU)
     
     
     TOF2 = (x(3) - x(2))*24*3600;
-    if TOF2 <= 0
+    if TOF2 < period_trans2_homann*0.3 || TOF2 > period_trans2_homann*2.1
         dv = 1e3;
         return;
     end
