@@ -58,11 +58,26 @@ last_date_asteroid = mjd20002date(start_date_mjd2000 + period_asteroid/(24*60*60
 last_date_mars = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60));
 last_date_earth = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60) + period_earth/(24*60*60));
 
-% -------------------------------------
+%% evaluation of homann transfer 
+
+rp_asteroid = (2*kepler_asteroid(1) - kepler_asteroid(1)*kepler_asteroid(2)) / 2;
+ra_asteroid = rp_asteroid + kepler_asteroid(1)*kepler_asteroid(2);
+
+rp_mars = (2*kepler_mars(1) - kepler_mars(1)*kepler_mars(2)) / 2;
+ra_mars = rp_mars +  kepler_mars(1)*kepler_mars(2);
+
+rp_earth = (2*kepler_earth(1) - kepler_earth(1)*kepler_earth(2)) / 2;
+ra_earth = rp_earth + kepler_earth(1)*kepler_earth(2);
+
+a_trans1_homann = (rp_asteroid + ra_mars) / 2;
+period_trans1_homann = pi*sqrt( a_trans1_homann^3/mu_sun ) / (3600 * 24)
+
+a_trans2_homann = (rp_mars + ra_earth) / 2;
+period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) / (3600 * 24)
+
+%% -------------------------------------
 % Initial evaluation of deltaVs in order to find a window 
 % -------------------------------------
-
-%% first evaluation of delta V
 
 % Our aim in this part is to evaluate the first delta_V, which is the
 % delta_V of the departure date. 
@@ -392,10 +407,11 @@ options = optimoptions('fmincon', 'Algorithm','sqp', 'Display','iter', ...
 date_dep_opt = mjd20002date(x_opt(1))
 date_arr1_opt = mjd20002date(x_opt(2))
 date_arr2_opt = mjd20002date(x_opt(3))
-TOF_opt = x_opt(3) - x_opt(1)        % [giorni]
+TOF_opt1 = x_opt(2) - x_opt(1) % [giorni]
+TOF_opt2 = x_opt(3) - x_opt(2) % [giorni]
 dv_opt                               % [km/s]
 
-
+% dv_opt = 7.9437
 
 %% anonymous function
 
