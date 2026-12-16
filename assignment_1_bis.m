@@ -35,6 +35,8 @@ entire_time_span = start_date_mjd2000 : 1 : end_date_mjd2000;
 % Visualize the initial trajectories of the bodies
 % -------------------------------------
 
+% To do : can be removed eventually
+
 [cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, start_date_mjd2000);
 [cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, start_date_mjd2000);
 [cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, start_date_mjd2000);
@@ -68,6 +70,8 @@ hold off
 % Find good transfer windows
 % -------------------------------------
 
+% To do : combine Hohmann, type I and type II transfer windows and append to one list
+
 flight_angle_1 = deg2rad(135);
 flight_angle_2 = deg2rad(135);
 [angle_asteroid_mars, angle_asteroid_earth, transfer_asteroid_mars, transfer_mars_earth] = find_angular_window(id_asteroid, id_mars, id_earth, flight_angle_1, flight_angle_2);
@@ -100,14 +104,20 @@ end
 
 
 % -------------------------------------
-% Calculate minimum delta V on estimated windows
+% Calculate 3d porkchops and minimum delta_v on estimated windows
 % -------------------------------------
+
+% To do : 
+% - remove plots
+% - save windows 
 
 % Give some margin to the windows to compensate for the previous approximations
 margin = 30;     % days
 
-minimum_delta_v = zeros(size(window_starts));
 transfer_costs_porkchops = cell(numel(window_starts), 1);
+results_table = table('Size', [size(window_starts, 2), 6], ...
+    'VariableTypes', {'double', 'double', 'double', 'double', 'double', 'double'}, ...
+    'VariableNames', {'Dep_MJD2000', 'GA_MJD2000', 'Arr_MJD2000', 'TOF1_days', 'TOF2_days', 'DeltaV_min'});
 
 parfor k = 1:size(window_starts, 2)
     departure_window      = window_starts(k) - margin ...
@@ -122,22 +132,92 @@ parfor k = 1:size(window_starts, 2)
                             : 1 ...
                             : window_ends(k) + transfer_asteroid_mars + transfer_mars_earth + 3*margin;
 
-    % Plot the asteroid and planet position at times of manœvre
-    figure(k+1)
-    [cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, departure_window(1));
-    [cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, arrival_window(1));
-    [cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, gravity_assist_window(1));
-    [cartesian_asteroid_0, ~] = compute_asteroid_cartesian(id_asteroid, departure_window(end));
-    [cartesian_earth_0, ~] = compute_planet_cartesian(id_earth, arrival_window(end));
-    [cartesian_mars_0, ~] = compute_planet_cartesian(id_mars, gravity_assist_window(end));
+    % % Plot the asteroid and planet position at times of manœvre
+    % figure()
+    % [cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, departure_window(1));
+    % [cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, arrival_window(1));
+    % [cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, gravity_assist_window(1));
+    % [cartesian_asteroid_0, ~] = compute_asteroid_cartesian(id_asteroid, departure_window(end));
+    % [cartesian_earth_0, ~] = compute_planet_cartesian(id_earth, arrival_window(end));
+    % [cartesian_mars_0, ~] = compute_planet_cartesian(id_mars, gravity_assist_window(end));
     
-    plot_orbit(cartesian_asteriod,time_asteroid, plot_sun=true)
-    plot_orbit(cartesian_earth, time_earth)
-    plot_orbit(cartesian_mars, time_mars)
-    plot_orbit(cartesian_asteroid_0, time_asteroid)
-    plot_orbit(cartesian_earth_0, time_earth)
-    plot_orbit(cartesian_mars_0, time_mars)
-    hold off
+    % % Plot the windows
+    % plot_orbit(cartesian_asteriod,time_asteroid, plot_sun=true)
+    % plot_orbit(cartesian_earth, time_earth)
+    % plot_orbit(cartesian_mars, time_mars)
+    % plot_orbit(cartesian_asteroid_0, time_asteroid)
+    % plot_orbit(cartesian_earth_0, time_earth)
+    % plot_orbit(cartesian_mars_0, time_mars)
+    % hold off
 
     transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
+
+    % Calculate minimum delta V
+    [deltaV_min, idx] = min(transfer_costs_porkchops{k}(:), [], 'omitnan');
+    [dep_opt, ga_opt, arr_opt] = ind2sub(size(transfer_costs_porkchops{k}), idx);
+
+    if isnan(deltaV_min)
+        results_table(k, :) = {NaN, NaN, NaN, NaN, NaN, NaN};
+    else
+        t_dep = departure_window(dep_opt);
+        t_ga  = gravity_assist_window(ga_opt);
+        t_arr = arrival_window(arr_opt);
+        results_table(k, :) = {t_dep, t_ga, t_arr, t_ga - t_dep, t_arr - t_ga, deltaV_min};
+    end
+
+    % Plot the trajectories
+    [cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, departure_window(dep_opt));
+    [cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, gravity_assist_window(ga_opt));
+    [cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, arrival_window(arr_opt));
+
+
+    TOF_trans1 = (gravity_assist_window(ga_opt) - departure_window(dep_opt))*24*3600;
+    [~,~,~,~,VI_trans1,VF_trans1,TPAR_trans1,THETA_trans1] = lambertMR(cartesian_asteriod_trans(1:3,1),cartesian_mars_trans(1:3,1),TOF_trans1,mu_sun,0,0,0,0);
+
+    position0 = [cartesian_asteriod_trans(1:3,1);VI_trans1'];
+    kepler_trans1 = cartesian2kepler(position0, mu_sun);
+    theta_start = kepler_trans1(6);
+    cartesian_trans1 = [];
+    for l = theta_start:0.01: (theta_start + THETA_trans1)
+        kepler_trans1(6) = l;
+        cartesian_trans1(:, end+1) = kepler2cartesian(kepler_trans1, mu_sun);
+    end
+
+    time_trans1 = linspace( departure_window(dep_opt), gravity_assist_window(ga_opt), size(cartesian_trans1, 2));
+
+    TOF_trans2 = (arrival_window(arr_opt) - gravity_assist_window(ga_opt))*24*3600;
+    [~,~,~,~,VI_trans2,VF_trans2,TPAR_trans2,THETA_trans2] = lambertMR(cartesian_mars_trans(1:3,1),cartesian_earth_trans(1:3,1),TOF_trans2,mu_sun,0,0,0,0);
+
+    position0_trans2 = [cartesian_mars_trans(1:3,1);VI_trans2'];
+    kepler_trans2 = cartesian2kepler(position0_trans2, mu_sun);
+    theta_start_trans2 = kepler_trans2(6);
+    cartesian_trans2 = [];
+    for l = theta_start_trans2:0.01: (theta_start_trans2 + THETA_trans2)
+        kepler_trans2(6) = l;
+        cartesian_trans2(:, end+1) = kepler2cartesian(kepler_trans2, mu_sun);
+    end
+
+    time_trans2 = linspace( gravity_assist_window(ga_opt), arrival_window(arr_opt), size(cartesian_trans2, 2));
+
+    figure()
+    plot_orbit(cartesian_asteriod_trans,time_asteroid, plot_sun=true)
+    plot_orbit(cartesian_earth_trans, time_earth)
+    plot_orbit(cartesian_mars_trans, time_mars)
+    plot_orbit(cartesian_trans1, time_trans1)
+    plot_orbit(cartesian_trans2, time_trans2)
+    hold off
+end
+
+
+% -------------------------------------
+% Plot the results
+% -------------------------------------
+
+% To do :
+% - Move plots form previous section
+% - Refine window plotter
+% - Plot transfer trajectories with the windows too
+
+for k = 1:size(window_starts, 2)
+
 end
