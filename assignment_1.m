@@ -379,13 +379,15 @@ best_dates_calendar = [mjd20002date(dates_opt_windows(best_win, 1));
     mjd20002date(dates_opt_windows(best_win, 3))];
 
 %% raffinamento con fmincon
-x0 = [(dates_opt_windows(best_win, 1)), (dates_opt_windows(best_win, 2)), (dates_opt_windows(best_win, 3))];   % punto iniziale: minimo della griglia
 
+x0 = [(dates_opt_windows(best_win, 1)), (dates_opt_windows(best_win, 2)), (dates_opt_windows(best_win, 3))];   % punto iniziale: minimo della griglia
+lb = x0 - 30;
+ub = x0 + 30;
 options = optimoptions('fmincon', 'Algorithm','sqp', 'Display','iter', ...
     'FiniteDifferenceStepSize',1e-6);
 
 [x_opt, dv_opt] = fmincon(@(x) costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU), ...
-    x0, [],[],[],[], [], [], [], options);
+    x0, [],[],[],[], lb, ub, [], options);
 
 date_dep_opt = mjd20002date(x_opt(1))
 date_arr1_opt = mjd20002date(x_opt(2))
@@ -393,85 +395,98 @@ date_arr2_opt = mjd20002date(x_opt(3))
 TOF_opt = x_opt(3) - x_opt(1)        % [giorni]
 dv_opt                               % [km/s]
 
+
+
 %% anonymous function
 
 function dv = costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU)
 
-[kep_dep,~, ~] = ephAsteroids( x(1), id_asteroid );
-
-cartesian_dep = kepler2cartesian(kep_dep', mu_sun);
-r_dep_asteroid = cartesian_dep(1:3);
-v_dep_asteroid = cartesian_dep(4:6);
-
-[kep_arr, muSun] = uplanet(x(2), id_mars);
-
-cartesian_arr = kepler2cartesian(kep_arr', muSun);
-r_arr_mars = cartesian_arr(1:3);
-v_arr_mars = cartesian_arr(4:6);
-
-
-TOF = (x(2) - x(1))*24*3600;
-if TOF<=0
-    dv = 1e3;
-end
-
-[~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
-if ERROR ~= 0, dv = 1e3; end
-
-rp_trans1 = norm(P/(1+E));
-if rp_trans1 < 0.2*AU
-    dv = 1e3;
-end
-
-deltaV_dep_trans1 = norm(VI_trans1(:) - v_dep_asteroid(:));
-
-[kep_arr, muSun] = uplanet(x(3), id_earth);
-
-cartesian_arr = kepler2cartesian(kep_arr', muSun);
-r_arr_earth = cartesian_arr(1:3);
-v_arr_earth = cartesian_arr(4:6);
-
-
-TOF2 = (x(3) - x(2))*24*3600;
-if TOF2 <= 0
-    dv = 1e3;
-end
-
-[~,P_trans2,E_trans2,ERROR2,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF2, muSun, 0,0,0,0);
-if ERROR2 ~= 0, dv = 1e3; end
-
-rp_trans2 = norm(P_trans2/(1+E_trans2));
-if rp_trans2 < 0.2*AU
-    dv = 1e3;
-end
-
-deltaV_arr_trans2 = norm(v_arr_earth(:) - VF_trans2(:));
-
-v_min_vec = VF_trans1(:) - v_arr_mars(:);
-v_sup_vec = VI_trans2(:) - v_arr_mars(:);
-v_min = norm(v_min_vec);
-v_sup = norm(v_sup_vec);
-
-delta_hyp_GPA  = acos(dot(v_min_vec, v_sup_vec) / (norm(v_sup_vec)*norm(v_min_vec)));
-
-
-r_min = astroConstants(24) + 150; 
-
-
-delta_fun = @(rp) asin(1 / (1 + rp * v_min^2 / mu_mars)) + ...
-    asin(1 / (1 + rp * v_sup^2 / mu_mars)) - delta_hyp_GPA;
-
-
-if delta_fun(r_min) <= 0
-    dv = 1e3;
-end
-
-rp = fzero(delta_fun, [r_min, 1e9]);
-
-v_pericenter_min = sqrt(mu_mars * (2/rp + v_min^2 / mu_mars));
-v_pericenter_sup = sqrt(mu_mars * (2/rp + v_sup^2 / mu_mars));
-delta_v_pericenter = abs(v_pericenter_sup - v_pericenter_min);
-
-dv = delta_v_pericenter + deltaV_dep_trans1 + deltaV_arr_trans2 ;
+    [kep_dep,~, ~] = ephAsteroids( x(1), id_asteroid );
+    
+    cartesian_dep = kepler2cartesian(kep_dep', mu_sun);
+    r_dep_asteroid = cartesian_dep(1:3);
+    v_dep_asteroid = cartesian_dep(4:6);
+    
+    [kep_arr, muSun] = uplanet(x(2), id_mars);
+    
+    cartesian_arr = kepler2cartesian(kep_arr', muSun);
+    r_arr_mars = cartesian_arr(1:3);
+    v_arr_mars = cartesian_arr(4:6);
+    
+    
+    TOF = (x(2) - x(1))*24*3600;
+    if TOF<=0
+        dv = 1e3;
+        return;
+    end
+    
+    [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
+    if ERROR ~= 0
+        dv = 1e3; 
+        return;
+    end
+    
+    rp_trans1 = norm(P/(1+E));
+    if rp_trans1 < 0.2*AU
+        dv = 1e3;
+        return;
+    end
+    
+    deltaV_dep_trans1 = norm(VI_trans1(:) - v_dep_asteroid(:));
+    
+    [kep_arr, muSun] = uplanet(x(3), id_earth);
+    
+    cartesian_arr = kepler2cartesian(kep_arr', muSun);
+    r_arr_earth = cartesian_arr(1:3);
+    v_arr_earth = cartesian_arr(4:6);
+    
+    
+    TOF2 = (x(3) - x(2))*24*3600;
+    if TOF2 <= 0
+        dv = 1e3;
+        return;
+    end
+    
+    [~,P_trans2,E_trans2,ERROR2,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF2, muSun, 0,0,0,0);
+    if ERROR2 ~= 0
+        dv = 1e3; 
+        return;
+    end
+    
+    rp_trans2 = norm(P_trans2/(1+E_trans2));
+    if rp_trans2 < 0.2*AU
+        dv = 1e3;
+        return;
+    end
+    
+    deltaV_arr_trans2 = norm(v_arr_earth(:) - VF_trans2(:));
+    
+    v_min_vec = VF_trans1(:) - v_arr_mars(:);
+    v_sup_vec = VI_trans2(:) - v_arr_mars(:);
+    v_min = norm(v_min_vec);
+    v_sup = norm(v_sup_vec);
+    
+    delta_hyp_GPA  = acos(dot(v_min_vec, v_sup_vec) / (norm(v_sup_vec)*norm(v_min_vec)));
+    
+    
+    r_min = astroConstants(24) + 150; 
+    
+    
+    delta_fun = @(rp) asin(1 / (1 + rp * v_min^2 / mu_mars)) + ...
+        asin(1 / (1 + rp * v_sup^2 / mu_mars)) - delta_hyp_GPA;
+    
+    
+    if delta_fun(r_min) <= 0 
+        dv = 1e3;
+        return;
+    end
+    
+    rp = fzero(delta_fun, [r_min, 1e9]);
+    
+    v_pericenter_min = sqrt(mu_mars * (2/rp + v_min^2 / mu_mars));
+    v_pericenter_sup = sqrt(mu_mars * (2/rp + v_sup^2 / mu_mars));
+    delta_v_pericenter = abs(v_pericenter_sup - v_pericenter_min);
+    
+    dv = delta_v_pericenter + deltaV_dep_trans1 + deltaV_arr_trans2 ;
 
 end
