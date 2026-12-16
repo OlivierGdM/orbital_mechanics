@@ -81,31 +81,53 @@ period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) ;
 % Our aim in this part is to evaluate the first delta_V, which is the
 % delta_V of the departure date. 
 
-mjd2000_departure_trans1 = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
-mjd2000_arrive_trans1   = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
-mjd2000_arrive_trans2    = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
+mjd2000_departure_trans1 = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
+mjd2000_arrive_trans1   = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
+mjd2000_arrive_trans2    = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
 dim_departures_trans1 = numel(mjd2000_departure_trans1);
 dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
 dim_arrive_trans2     = numel(mjd2000_arrive_trans2);
 
 deltaV_tot = NaN(dim_departures_trans1, dim_arrive_trans1, dim_arrive_trans2);
 
+% Pre-calcolo stati cartesiani su tutta la griglia iniziale (366 istanti)
+r_asteroid_vec = zeros(3, dim_departures_trans1); 
+v_asteroid_vec = zeros(3, dim_departures_trans1);
+r_mars_vec = zeros(3, dim_arrive_trans1);     
+v_mars_vec = zeros(3, dim_arrive_trans1);
+r_earth_vec = zeros(3, dim_arrive_trans2);     
+v_earth_vec = zeros(3, dim_arrive_trans2);
+
+for idx_t = 1:dim_departures_trans1
+    t_curr = mjd2000_departure_trans1(idx_t);
+
+    [kep_a, ~, ~] = ephAsteroids(t_curr, id_asteroid);
+    car_a = kepler2cartesian(kep_a', mu_sun);
+    r_asteroid_vec(:, idx_t) = car_a(1:3);
+    v_asteroid_vec(:, idx_t) = car_a(4:6);
+
+    [kep_m, ~] = uplanet(t_curr, id_mars);
+    car_m = kepler2cartesian(kep_m', mu_sun);
+    r_mars_vec(:, idx_t) = car_m(1:3);
+    v_mars_vec(:, idx_t) = car_m(4:6);
+
+    [kep_e, ~] = uplanet(t_curr, id_earth);
+    car_e = kepler2cartesian(kep_e', mu_sun);
+    r_earth_vec(:, idx_t) = car_e(1:3);
+    v_earth_vec(:, idx_t) = car_e(4:6);
+end
+
+
 for dep = 1:dim_departures_trans1
 
-    [kep_dep,~, ~] = ephAsteroids( mjd2000_departure_trans1(dep), id_asteroid );
-
-    cartesian_dep = kepler2cartesian(kep_dep', mu_sun);
-    r_dep_asteroid = cartesian_dep(1:3);
-    v_dep_asteroid = cartesian_dep(4:6);
+    r_dep_asteroid = r_asteroid_vec(:, dep);
+    v_dep_asteroid = v_asteroid_vec(:, dep);
 
 
     for arr = 1:dim_arrive_trans1
 
-        [kep_arr, muSun] = uplanet(mjd2000_arrive_trans1(arr), id_mars);
-
-        cartesian_arr = kepler2cartesian(kep_arr', muSun);
-        r_arr_mars = cartesian_arr(1:3);
-        v_arr_mars = cartesian_arr(4:6);
+        r_arr_mars = r_mars_vec(:, arr);
+        v_arr_mars = v_mars_vec(:, arr);
 
 
         TOF = (mjd2000_arrive_trans1(arr) - mjd2000_departure_trans1(dep))*24*3600;
@@ -113,7 +135,7 @@ for dep = 1:dim_departures_trans1
             continue;
         end
 
-        [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
+        [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, mu_sun, 0,0,0,0);
         if ERROR ~= 0, continue; end
 
         rp_trans1 = norm(P/(1+E));
@@ -125,11 +147,9 @@ for dep = 1:dim_departures_trans1
 
 
         for finish = 1:dim_arrive_trans2
-            [kep_arr, muSun] = uplanet(mjd2000_arrive_trans2(finish), id_earth);
-
-            cartesian_arr = kepler2cartesian(kep_arr', muSun);
-            r_arr_earth = cartesian_arr(1:3);
-            v_arr_earth = cartesian_arr(4:6);
+            
+            r_arr_earth = r_earth_vec(:, finish);
+            v_arr_earth = v_earth_vec(:, finish);
 
 
             TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
@@ -137,7 +157,7 @@ for dep = 1:dim_departures_trans1
                 continue;
             end
 
-            [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, muSun, 0,0,0,0);
+            [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, mu_sun, 0,0,0,0);
             if ERROR ~= 0, continue; end
 
             rp_trans2 = norm(P_trans2/(1+E_trans2));
@@ -277,9 +297,9 @@ TOF_ideal_trans2 = (mjd2000_arrive_trans2(finish_opt) - mjd2000_arrive_trans1(ar
 deltaV_min_windows = NaN(numel(mjd2000_departure_windows), 1);
 dates_opt_windows  = NaN(numel(mjd2000_departure_windows), 3); 
 for t = 1:numel(mjd2000_departure_windows)
-    mjd2000_departure_trans1 = first_date_windows(t) : 5 : last_date_windows(t);
-    mjd2000_arrive_trans1   = (first_date_windows(t) + TOF_ideal_trans1) : 5 : (last_date_windows(t) + TOF_ideal_trans1);
-    mjd2000_arrive_trans2    = (first_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2) : 5 : (last_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2);
+    mjd2000_departure_trans1 = first_date_windows(t) : 1 : last_date_windows(t);
+    mjd2000_arrive_trans1   = (first_date_windows(t) + TOF_ideal_trans1) : 1 : (last_date_windows(t) + TOF_ideal_trans1);
+    mjd2000_arrive_trans2    = (first_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2) : 1 : (last_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2);
 
     dim_departures_trans1 = numel(mjd2000_departure_trans1);
     dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
