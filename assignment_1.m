@@ -60,20 +60,19 @@ last_date_earth = mjd20002date(start_date_mjd2000 + period_mars/(24*60*60) + per
 
 %% evaluation of homann transfer 
 
-rp_asteroid = (2*kepler_asteroid(1) - kepler_asteroid(1)*kepler_asteroid(2)) / 2;
-ra_asteroid = rp_asteroid + kepler_asteroid(1)*kepler_asteroid(2);
+rp_asteroid = kepler_asteroid(1) * (1 - kepler_asteroid(2));
+ra_asteroid = kepler_asteroid(1) * (1 + kepler_asteroid(2));
 
-rp_mars = (2*kepler_mars(1) - kepler_mars(1)*kepler_mars(2)) / 2;
-ra_mars = rp_mars +  kepler_mars(1)*kepler_mars(2);
+rp_mars = kepler_mars(1) * (1 - kepler_mars(2));
+ra_mars = kepler_mars(1) * (1 + kepler_mars(2));
 
-rp_earth = (2*kepler_earth(1) - kepler_earth(1)*kepler_earth(2)) / 2;
-ra_earth = rp_earth + kepler_earth(1)*kepler_earth(2);
+rp_earth = kepler_earth(1) * (1 - kepler_earth(2));
+ra_earth = kepler_earth(1) * (1 + kepler_earth(2));
 
 a_trans1_homann = (rp_asteroid + ra_mars) / 2;
-period_trans1_homann = pi*sqrt( a_trans1_homann^3/mu_sun ) / (3600 * 24)
-
-a_trans2_homann = (rp_mars + ra_earth) / 2;
-period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) / (3600 * 24)
+period_trans1_homann = pi*sqrt( a_trans1_homann^3/mu_sun ) ;
+a_trans2_homann = (ra_mars + rp_earth) / 2;
+period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) ;
 
 %% -------------------------------------
 % Initial evaluation of deltaVs in order to find a window 
@@ -82,39 +81,61 @@ period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) / (3600 * 24)
 % Our aim in this part is to evaluate the first delta_V, which is the
 % delta_V of the departure date. 
 
-mjd2000_departure_trans1 = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
-mjd2000_arrive_trans1   = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
-mjd2000_arrive_trans2    = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
+mjd2000_departure_trans1 = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
+mjd2000_arrive_trans1   = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
+mjd2000_arrive_trans2    = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
 dim_departures_trans1 = numel(mjd2000_departure_trans1);
 dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
 dim_arrive_trans2     = numel(mjd2000_arrive_trans2);
 
 deltaV_tot = NaN(dim_departures_trans1, dim_arrive_trans1, dim_arrive_trans2);
 
+% Pre-calcolo stati cartesiani su tutta la griglia iniziale (366 istanti)
+r_asteroid_vec = zeros(3, dim_departures_trans1); 
+v_asteroid_vec = zeros(3, dim_departures_trans1);
+r_mars_vec = zeros(3, dim_arrive_trans1);     
+v_mars_vec = zeros(3, dim_arrive_trans1);
+r_earth_vec = zeros(3, dim_arrive_trans2);     
+v_earth_vec = zeros(3, dim_arrive_trans2);
+
+for idx_t = 1:dim_departures_trans1
+    t_curr = mjd2000_departure_trans1(idx_t);
+
+    [kep_a, ~, ~] = ephAsteroids(t_curr, id_asteroid);
+    car_a = kepler2cartesian(kep_a', mu_sun);
+    r_asteroid_vec(:, idx_t) = car_a(1:3);
+    v_asteroid_vec(:, idx_t) = car_a(4:6);
+
+    [kep_m, ~] = uplanet(t_curr, id_mars);
+    car_m = kepler2cartesian(kep_m', mu_sun);
+    r_mars_vec(:, idx_t) = car_m(1:3);
+    v_mars_vec(:, idx_t) = car_m(4:6);
+
+    [kep_e, ~] = uplanet(t_curr, id_earth);
+    car_e = kepler2cartesian(kep_e', mu_sun);
+    r_earth_vec(:, idx_t) = car_e(1:3);
+    v_earth_vec(:, idx_t) = car_e(4:6);
+end
+
+
 for dep = 1:dim_departures_trans1
 
-    [kep_dep,~, ~] = ephAsteroids( mjd2000_departure_trans1(dep), id_asteroid );
-
-    cartesian_dep = kepler2cartesian(kep_dep', mu_sun);
-    r_dep_asteroid = cartesian_dep(1:3);
-    v_dep_asteroid = cartesian_dep(4:6);
+    r_dep_asteroid = r_asteroid_vec(:, dep);
+    v_dep_asteroid = v_asteroid_vec(:, dep);
 
 
     for arr = 1:dim_arrive_trans1
 
-        [kep_arr, muSun] = uplanet(mjd2000_arrive_trans1(arr), id_mars);
-
-        cartesian_arr = kepler2cartesian(kep_arr', muSun);
-        r_arr_mars = cartesian_arr(1:3);
-        v_arr_mars = cartesian_arr(4:6);
+        r_arr_mars = r_mars_vec(:, arr);
+        v_arr_mars = v_mars_vec(:, arr);
 
 
         TOF = (mjd2000_arrive_trans1(arr) - mjd2000_departure_trans1(dep))*24*3600;
-        if TOF<=0
+        if TOF < period_trans1_homann*0.3 || TOF > period_trans1_homann*2.1
             continue;
         end
 
-        [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
+        [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, mu_sun, 0,0,0,0);
         if ERROR ~= 0, continue; end
 
         rp_trans1 = norm(P/(1+E));
@@ -126,19 +147,17 @@ for dep = 1:dim_departures_trans1
 
 
         for finish = 1:dim_arrive_trans2
-            [kep_arr, muSun] = uplanet(mjd2000_arrive_trans2(finish), id_earth);
-
-            cartesian_arr = kepler2cartesian(kep_arr', muSun);
-            r_arr_earth = cartesian_arr(1:3);
-            v_arr_earth = cartesian_arr(4:6);
+            
+            r_arr_earth = r_earth_vec(:, finish);
+            v_arr_earth = v_earth_vec(:, finish);
 
 
             TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
-            if TOF <= 0
+            if TOF < period_trans2_homann*0.3 || TOF > period_trans2_homann*2.1
                 continue;
             end
 
-            [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, muSun, 0,0,0,0);
+            [~,P_trans2,E_trans2,ERROR,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF, mu_sun, 0,0,0,0);
             if ERROR ~= 0, continue; end
 
             rp_trans2 = norm(P_trans2/(1+E_trans2));
@@ -278,9 +297,9 @@ TOF_ideal_trans2 = (mjd2000_arrive_trans2(finish_opt) - mjd2000_arrive_trans1(ar
 deltaV_min_windows = NaN(numel(mjd2000_departure_windows), 1);
 dates_opt_windows  = NaN(numel(mjd2000_departure_windows), 3); 
 for t = 1:numel(mjd2000_departure_windows)
-    mjd2000_departure_trans1 = first_date_windows(t) : 5 : last_date_windows(t);
-    mjd2000_arrive_trans1   = (first_date_windows(t) + TOF_ideal_trans1) : 5 : (last_date_windows(t) + TOF_ideal_trans1);
-    mjd2000_arrive_trans2    = (first_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2) : 5 : (last_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2);
+    mjd2000_departure_trans1 = first_date_windows(t) : 1 : last_date_windows(t);
+    mjd2000_arrive_trans1   = (first_date_windows(t) + TOF_ideal_trans1) : 1 : (last_date_windows(t) + TOF_ideal_trans1);
+    mjd2000_arrive_trans2    = (first_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2) : 1 : (last_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2);
 
     dim_departures_trans1 = numel(mjd2000_departure_trans1);
     dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
@@ -307,7 +326,7 @@ for t = 1:numel(mjd2000_departure_windows)
 
 
             TOF = (mjd2000_arrive_trans1(arr) - mjd2000_departure_trans1(dep))*24*3600;
-            if TOF<=0
+            if TOF < period_trans1_homann*0.3 || TOF > period_trans1_homann*2.1
                 continue;
             end
 
@@ -331,7 +350,7 @@ for t = 1:numel(mjd2000_departure_windows)
 
 
                 TOF = (mjd2000_arrive_trans2(finish) - mjd2000_arrive_trans1(arr))*24*3600;
-                if TOF <= 0
+                if TOF < period_trans2_homann*0.3 || TOF > period_trans2_homann*2.1
                     continue;
                 end
 
@@ -393,116 +412,128 @@ best_dates_calendar = [mjd20002date(dates_opt_windows(best_win, 1));
     mjd20002date(dates_opt_windows(best_win, 2));
     mjd20002date(dates_opt_windows(best_win, 3))];
 
-%% raffinamento con fmincon
 
-x0 = [(dates_opt_windows(best_win, 1)), (dates_opt_windows(best_win, 2)), (dates_opt_windows(best_win, 3))];   % punto iniziale: minimo della griglia
+
+ %% raffinamento con fmincon
+
+x0 = [dates_opt_windows(best_win, 1), dates_opt_windows(best_win, 2), dates_opt_windows(best_win, 3)];
 lb = x0 - 30;
 ub = x0 + 30;
-options = optimoptions('fmincon', 'Algorithm','sqp', 'Display','iter', ...
-    'FiniteDifferenceStepSize',1e-6);
 
-[x_opt, dv_opt] = fmincon(@(x) costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU), ...
-    x0, [],[],[],[], lb, ub, [], options);
+options = optimoptions('fmincon', 'Algorithm', 'sqp', 'Display', 'iter', ...
+    'FiniteDifferenceStepSize', 1e-6);
 
-date_dep_opt = mjd20002date(x_opt(1))
-date_arr1_opt = mjd20002date(x_opt(2))
-date_arr2_opt = mjd20002date(x_opt(3))
-TOF_opt1 = x_opt(2) - x_opt(1) % [giorni]
-TOF_opt2 = x_opt(3) - x_opt(2) % [giorni]
-dv_opt                               % [km/s]
+[x_opt, dv_opt] = fmincon(@(x) costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_mars, AU, period_trans1_homann, period_trans2_homann), ...
+    x0, [], [], [], [], lb, ub, [], options);
 
-% dv_opt = 7.9437
+% Conversione date e tempi di volo ottimi
+date_dep_opt  = mjd20002date(x_opt(1));
+date_arr1_opt = mjd20002date(x_opt(2));
+date_arr2_opt = mjd20002date(x_opt(3));
+TOF_opt1 = x_opt(2) - x_opt(1); % [giorni]
+TOF_opt2 = x_opt(3) - x_opt(2); % [giorni]
+TOF_opt  = x_opt(3) - x_opt(1); % [giorni]
 
-%% anonymous function
+% Valutazione dettagliata alla soluzione ottima x_opt (con tutti e 9 gli input)
+[dv_opt, details] = costFun(x_opt, id_asteroid, id_mars, id_earth, mu_sun, mu_mars, AU, period_trans1_homann, period_trans2_homann);
 
-function dv = costFun(x, id_asteroid, id_mars, id_earth, mu_sun,mu_mars, AU)
+fprintf('\n--- RISULTATI OTTIMIZZAZIONE ---\n');
+fprintf('Partenza Asteroide : %04d-%02d-%02d %02d:%02d:%02d\n', date_dep_opt);
+fprintf('Flyby Marte        : %04d-%02d-%02d %02d:%02d:%02d\n', date_arr1_opt);
+fprintf('Arrivo Terra       : %04d-%02d-%02d %02d:%02d:%02d\n', date_arr2_opt);
+fprintf('ToF1 / ToF2 / Tot  : %.5f / %.5f / %.5f giorni\n', TOF_opt1, TOF_opt2, TOF_opt);
+fprintf('dV_dep             : %.5f km/s\n', details.dV_dep);
+fprintf('dV_GA (pericentro) : %.5f km/s (rp = %.5f km, quota hp = %.5f km)\n', details.dV_ga, details.rp, details.hp);
+fprintf('dV_arr             : %.5f km/s\n', details.dV_arr);
+fprintf('dV_totale          : %.5f km/s\n', dv_opt);
 
-    [kep_dep,~, ~] = ephAsteroids( x(1), id_asteroid );
-    
-    cartesian_dep = kepler2cartesian(kep_dep', mu_sun);
+
+ %% anonymous / local function
+
+function [dv, details] = costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_mars, AU, period_trans1_homann, period_trans2_homann)
+
+    % 1. Inizializzazione immediata della struct (evita errori nei return anticipati)
+    details = struct();
+
+    [kep_dep, ~, ~] = ephAsteroids(x(1), id_asteroid);
+    cartesian_dep  = kepler2cartesian(kep_dep', mu_sun);
     r_dep_asteroid = cartesian_dep(1:3);
     v_dep_asteroid = cartesian_dep(4:6);
-    
+
     [kep_arr, muSun] = uplanet(x(2), id_mars);
-    
     cartesian_arr = kepler2cartesian(kep_arr', muSun);
-    r_arr_mars = cartesian_arr(1:3);
-    v_arr_mars = cartesian_arr(4:6);
-    
-    
-    TOF = (x(2) - x(1))*24*3600;
-    if TOF<=0
+    r_arr_mars    = cartesian_arr(1:3);
+    v_arr_mars    = cartesian_arr(4:6);
+
+    TOF = (x(2) - x(1)) * 86400; % [s]
+    if TOF < period_trans1_homann * 0.3  || TOF > period_trans1_homann * 2.1 
         dv = 1e3;
         return;
     end
-    
-    [~,P,E,ERROR,VI_trans1,VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
-    if ERROR ~= 0
-        dv = 1e3; 
-        return;
-    end
-    
-    rp_trans1 = norm(P/(1+E));
-    if rp_trans1 < 0.2*AU
+
+    [~, P, E, ERROR, VI_trans1, VF_trans1] = lambertMR(r_dep_asteroid, r_arr_mars, TOF, muSun, 0,0,0,0);
+    if ERROR ~= 0 || norm(P / (1 + E)) < 0.2 * AU
         dv = 1e3;
         return;
     end
-    
+
     deltaV_dep_trans1 = norm(VI_trans1(:) - v_dep_asteroid(:));
-    
+
     [kep_arr, muSun] = uplanet(x(3), id_earth);
-    
     cartesian_arr = kepler2cartesian(kep_arr', muSun);
-    r_arr_earth = cartesian_arr(1:3);
-    v_arr_earth = cartesian_arr(4:6);
-    
-    
-    TOF2 = (x(3) - x(2))*24*3600;
-    if TOF2 <= 0
+    r_arr_earth   = cartesian_arr(1:3);
+    v_arr_earth   = cartesian_arr(4:6);
+
+    TOF2 = (x(3) - x(2)) * 86400; % [s]
+    if TOF2 < period_trans2_homann * 0.3  || TOF2 > period_trans2_homann * 2.1 
         dv = 1e3;
         return;
     end
-    
-    [~,P_trans2,E_trans2,ERROR2,VI_trans2,VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF2, muSun, 0,0,0,0);
-    if ERROR2 ~= 0
-        dv = 1e3; 
-        return;
-    end
-    
-    rp_trans2 = norm(P_trans2/(1+E_trans2));
-    if rp_trans2 < 0.2*AU
+
+    [~, P_trans2, E_trans2, ERROR2, VI_trans2, VF_trans2] = lambertMR(r_arr_mars, r_arr_earth, TOF2, muSun, 0,0,0,0);
+    if ERROR2 ~= 0 || norm(P_trans2 / (1 + E_trans2)) < 0.2 * AU
         dv = 1e3;
         return;
     end
-    
+
     deltaV_arr_trans2 = norm(v_arr_earth(:) - VF_trans2(:));
-    
+
     v_min_vec = VF_trans1(:) - v_arr_mars(:);
     v_sup_vec = VI_trans2(:) - v_arr_mars(:);
     v_min = norm(v_min_vec);
     v_sup = norm(v_sup_vec);
-    
-    delta_hyp_GPA  = acos(dot(v_min_vec, v_sup_vec) / (norm(v_sup_vec)*norm(v_min_vec)));
-    
-    
-    r_min = astroConstants(24) + 150; 
-    
-    
+
+    delta_hyp_GPA = acos(dot(v_min_vec, v_sup_vec) / (v_sup * v_min));
+
+    r_mars = astroConstants(24);
+    r_min  = r_mars + 150;
+
     delta_fun = @(rp) asin(1 / (1 + rp * v_min^2 / mu_mars)) + ...
-        asin(1 / (1 + rp * v_sup^2 / mu_mars)) - delta_hyp_GPA;
-    
-    
-    if delta_fun(r_min) <= 0 
+                      asin(1 / (1 + rp * v_sup^2 / mu_mars)) - delta_hyp_GPA;
+
+    if delta_fun(r_min) <= 0 || delta_fun(1e9) >= 0
         dv = 1e3;
         return;
     end
-    
+
     rp = fzero(delta_fun, [r_min, 1e9]);
-    
-    v_pericenter_min = sqrt(mu_mars * (2/rp + v_min^2 / mu_mars));
-    v_pericenter_sup = sqrt(mu_mars * (2/rp + v_sup^2 / mu_mars));
+
+    v_pericenter_min   = sqrt(mu_mars * (2/rp + v_min^2 / mu_mars));
+    v_pericenter_sup   = sqrt(mu_mars * (2/rp + v_sup^2 / mu_mars));
     delta_v_pericenter = abs(v_pericenter_sup - v_pericenter_min);
-    
-    dv = delta_v_pericenter + deltaV_dep_trans1 + deltaV_arr_trans2 ;
+
+    dv = delta_v_pericenter + deltaV_dep_trans1 + deltaV_arr_trans2;
+
+    % 2. Popolamento dei campi della struct per report e grafici finali
+    details.rp        = rp;
+    details.hp        = rp - r_mars;
+    details.dV_dep    = deltaV_dep_trans1;
+    details.dV_ga     = delta_v_pericenter;
+    details.dV_arr    = deltaV_arr_trans2;
+    details.v_inf_in  = v_min_vec;
+    details.v_inf_out = v_sup_vec;
+    details.delta_deg = rad2deg(delta_hyp_GPA);
+    details.VI_trans1 = VI_trans1(:);
+    details.VI_trans2 = VI_trans2(:);
 
 end
