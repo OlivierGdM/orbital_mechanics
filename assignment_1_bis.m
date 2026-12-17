@@ -24,6 +24,9 @@ mu_sun = astroConstants(4); % gravitational constant of the sun
 mu_mars = astroConstants(14);
 AU = astroConstants(2);
 
+R_mars = astroConstants(24);
+R_atmosphere_mars = 150;
+
 start_date = [2030, 1, 1, 0, 0, 0];
 start_date_mjd2000 = date2mjd2000(start_date);
 end_date = [2060, 1, 1, 0, 0, 0];
@@ -39,9 +42,9 @@ entire_time_span = start_date_mjd2000 : 1 : end_date_mjd2000;
 
 margin = 30;     % days
 precision = deg2rad(20); 
-large_step_size = 5;
-flight_angles = [deg2rad(135), pi, deg2rad(270)];
-tranfer_types = ["I", "H", "II"];
+large_step_size = 3;
+flight_angles = [deg2rad(125), deg2rad(140), pi, deg2rad(270)];
+tranfer_types = ["I", "Ibis" "H", "II"];
 transfer_windows = {};
 
 for k = 1:size(flight_angles, 2)
@@ -105,7 +108,7 @@ parfor k = 1:size(transfer_windows, 1)
     gravity_assist_window = transfer_windows{k, 2};
     arrival_window        = transfer_windows{k, 3};
 
-    transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
+    transfer_costs_porkchops{k} = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth, mu_mars, R_mars+R_atmosphere_mars);
 
     % Calculate minimum delta V
     [deltaV_min, idx] = min(transfer_costs_porkchops{k}(:), [], 'omitnan');
@@ -161,7 +164,7 @@ if n_candidates > 0
                             : fine_step_size ...
                             : promising_arrival + 4*large_step_size;
 
-        fine_transfer_costs_porkchops{k} = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth);
+        fine_transfer_costs_porkchops{k} = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth, mu_mars, R_mars+R_atmosphere_mars);
 
         % Calculate minimum delta V
         [deltaV_min, idx] = min(fine_transfer_costs_porkchops{k}(:), [], 'omitnan');
