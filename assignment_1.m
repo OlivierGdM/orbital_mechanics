@@ -31,9 +31,9 @@ start_date = [2030, 1, 1, 0, 0, 0];
 start_date_mjd2000 = date2mjd2000(start_date);
 last_date = [2060, 1, 1, 0, 0, 0];
 
-[cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, start_date_mjd2000);
-[cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, start_date_mjd2000);
-[cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, start_date_mjd2000);
+[cartesian_asteriod, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000=start_date_mjd2000);
+[cartesian_earth, time_earth] = compute_planet_cartesian(id_earth, mjd2000=start_date_mjd2000);
+[cartesian_mars, time_mars] = compute_planet_cartesian(id_mars, mjd2000=start_date_mjd2000);
 
 % transform the cartesian element to keplerian element 
 
@@ -208,9 +208,9 @@ end
 %% visual first evaluation
 
 
-[cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000_departure_trans1(dep_opt));
-[cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000_arrive_trans1(arr_opt));
-[cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000_arrive_trans2(finish_opt));
+[cartesian_asteriod_trans, time_asteroid] = compute_asteroid_cartesian(id_asteroid, mjd2000=mjd2000_departure_trans1(dep_opt));
+[cartesian_mars_trans, time_mars] = compute_planet_cartesian(id_mars, mjd2000=mjd2000_arrive_trans1(arr_opt));
+[cartesian_earth_trans, time_earth] = compute_planet_cartesian(id_earth, mjd2000=mjd2000_arrive_trans2(finish_opt));
 
 
 TOF_trans1 = (mjd2000_arrive_trans1(arr_opt) - mjd2000_departure_trans1(dep_opt))*24*3600;
