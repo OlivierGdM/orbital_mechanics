@@ -83,7 +83,7 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
             VF_trans1 = VF_trans1_table(:, dep, ga);
 
             for arr = valid_arrivals
-                VI_trans2 = VI_trans2_table(3, ga, arr);
+                VI_trans2 = VI_trans2_table(:, ga, arr);
 
                 % Calculate powered gravity assist delta_v
                 v_min_vec = VF_trans1(:) - v_ga_mars(:);
