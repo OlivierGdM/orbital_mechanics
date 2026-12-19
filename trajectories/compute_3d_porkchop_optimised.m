@@ -1,6 +1,6 @@
 function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, body_1, body_2, mu_body_1, R_body_1)
     % compute_3d_porkchop - Function that returns a 3d array containing the total delta V cost for a transfer from id_asteroid to body_2 via a gravity
-    %                       assist around body_1. Optimmised version in O(N^2) complexity.    
+    %                       assist around body_1. Optimised version in O(2*N^2) complexity.
     %
     % PROTOTYPE:
     % delta_v_map = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth, mu_mars, R_mars + h_atmos_mars);
@@ -97,7 +97,7 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
     end
 
 
-    % Check transfer arcs compatibility with powered gravity assist and save total delta_v
+    % Check transfer arcs compatibility with powered gravity assist and save total delta_v (Low cost O(N^3) loops)
     for ga = 1:dim_gravity_assist
         v_ga_mars = cartesian_ga(4:6, ga);
 
