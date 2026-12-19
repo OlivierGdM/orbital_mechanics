@@ -81,9 +81,9 @@ period_trans2_homann = pi*sqrt( a_trans2_homann^3/mu_sun ) ;
 % Our aim in this part is to evaluate the first delta_V, which is the
 % delta_V of the departure date. 
 
-mjd2000_departure_trans1 = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
-mjd2000_arrive_trans1   = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
-mjd2000_arrive_trans2    = date2mjd2000(start_date) : 15 : date2mjd2000(last_date);
+mjd2000_departure_trans1 = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
+mjd2000_arrive_trans1   = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
+mjd2000_arrive_trans2    = date2mjd2000(start_date) : 30 : date2mjd2000(last_date);
 dim_departures_trans1 = numel(mjd2000_departure_trans1);
 dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
 dim_arrive_trans2     = numel(mjd2000_arrive_trans2);
@@ -297,9 +297,9 @@ TOF_ideal_trans2 = (mjd2000_arrive_trans2(finish_opt) - mjd2000_arrive_trans1(ar
 deltaV_min_windows = NaN(numel(mjd2000_departure_windows), 1);
 dates_opt_windows  = NaN(numel(mjd2000_departure_windows), 3); 
 for t = 1:numel(mjd2000_departure_windows)
-    mjd2000_departure_trans1 = first_date_windows(t) : 1 : last_date_windows(t);
-    mjd2000_arrive_trans1   = (first_date_windows(t) + TOF_ideal_trans1) : 1 : (last_date_windows(t) + TOF_ideal_trans1);
-    mjd2000_arrive_trans2    = (first_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2) : 1 : (last_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2);
+    mjd2000_departure_trans1 = first_date_windows(t) : 5 : last_date_windows(t);
+    mjd2000_arrive_trans1   = (first_date_windows(t) + TOF_ideal_trans1) : 5 : (last_date_windows(t) + TOF_ideal_trans1);
+    mjd2000_arrive_trans2    = (first_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2) : 5 : (last_date_windows(t) + TOF_ideal_trans1 + TOF_ideal_trans2);
 
     dim_departures_trans1 = numel(mjd2000_departure_trans1);
     dim_arrive_trans1    = numel(mjd2000_arrive_trans1);
