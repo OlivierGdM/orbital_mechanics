@@ -1,4 +1,30 @@
 function deltaV_tot = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, body_1, body_2, mu_body_1, R_body_1)
+    % compute_3d_porkchop - Function that returns a 3d array containing the total delta V cost for a transfer from id_asteroid to body_2 via a gravity
+    %                       assist around body_1. Naive version in O(N^3) complexity.    
+    %
+    % PROTOTYPE:
+    % delta_v_map = compute_3d_porkchop(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth, mu_mars, R_mars + h_atmos_mars);
+    %
+    % INPUT:
+    % departure_window [1xK]      - Evenly spaced instants in mjd2000 format corresponding to the time window of the departure from the asteroid [T]
+    % gravity_assist_window [1xL] - Evenly spaced instants in mjd2000 format corresponding to the time window of the gravity assist at body_1 [T]
+    % arrival_window [1xM]        - Evenly spaced instants in mjd2000 format corresponding to the time window of the arrival at body_2 [T]
+    % id_asteroid [1]             - Integer id of the departed asteroid
+    % body_1 [1]                  - Integer id of the gravity assist body 
+    % body_2 [1]                  - Integer id of the destination body
+    % mu_body_1 [1]               - Gravitational parameter of body_1 [L^3/T^2]
+    % R_body_1 [1]                - Lower limit for gravity assist periapsis (e.g: body_1's mean radius, or mean radius + atmosphere height) [L]
+    %
+    % OUTPUT:
+    % deltaV_tot [KxLxM]     - Array containing the total delta V cost of transfer from id_asteroid to body_2 via a gravity assist around body_1. 
+    %                          NaN values correspond to impossible transfers. The indices correspond in order to the departure, gravity assist and arrival,
+    %                          and are the ones contained in the provided windows parsed as arguments.
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-12-15: First version
 
     dim_departure      = numel(departure_window);
     dim_gravity_assist = numel(gravity_assist_window);
