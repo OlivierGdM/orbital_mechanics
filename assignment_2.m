@@ -46,7 +46,7 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); % seconds
 
-displayed_times = [period, 10*period, 60*period]; % seconds
+displayed_times = [period, 10*period, 20*period, 60*period]; % seconds
 
 % Propagate the unperturbed and perturbed orbit in cartesian coordinates, once, for the longest display time possible
 propagation_time = max(displayed_times); 
@@ -190,8 +190,8 @@ lgd.Layout.Tile = 'south';
 % 5. Plot the evolution of the orbit
 % -------------------------------------
 
-orbit_display_length = 1;
-time_orbit = time_linspace(orbit_display_length, period, iterations_per_period_long, 1); % units: years (7), months (6), days (5), periods (1)
+orbit_display_length = 3;
+time_orbit = time_linspace(orbit_display_length, period, iterations_per_period_long, 6); % units: years (7), months (6), days (5), periods (1)
 
 % Propagate perturbed trajectory over the long analysis window
 cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_orbit, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);

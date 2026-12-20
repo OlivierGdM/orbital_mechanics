@@ -73,8 +73,7 @@ function plot_orbit(cartesian, time, options)
             'FaceColor', 'texturemap', ...
             'EdgeColor', 'none', ...
             'HandleVisibility', 'off');
-        lighting gouraud;
-        camlight('headlight');
+        lighting none;
         hold on;
     end
 
@@ -130,21 +129,27 @@ function plot_orbit(cartesian, time, options)
         surface([x; x], [y; y], [z; z], [t_scaled; t_scaled], ...
             'FaceColor', 'none', ...
             'EdgeColor', 'interp', ...
-            'LineWidth', 1.5, ...
-            'DisplayName', options.label);
+            'LineWidth', 1.4, ...
+            'HandleVisibility', 'off');
+
+        % Add an invisible line for legend of the surface plot
+        cmap = turbo(256);
+        if options.label ~= ""
+            plot3(nan, nan, nan, '-', 'Color', cmap(180, :), 'LineWidth', 1.8, ...
+                'DisplayName', options.label);
+        end
 
         % Start and end markers
         hold on
-        plot3(x(1), y(1), z(1), 'ko', 'MarkerSize', 7, 'MarkerFaceColor', 'g', 'DisplayName', 'Start');
-        hold on
-        plot3(x(end), y(end), z(end), 'ks', 'MarkerSize', 7, 'MarkerFaceColor', 'r', 'DisplayName', 'End');
-        colormap(turbo);
+        plot3(x(1), y(1), z(1), 'o', 'MarkerSize', 7, 'MarkerFaceColor', cmap(1, :), 'MarkerEdgeColor', 'k', 'DisplayName', 'Start', 'HandleVisibility', 'off');
+        plot3(x(end), y(end), z(end), 's', 'MarkerSize', 7, 'MarkerFaceColor', cmap(end, :), 'MarkerEdgeColor', 'k', 'DisplayName', 'End', 'HandleVisibility', 'off');
+        colormap(cmap);
         cb = colorbar;
         cb.Label.String = cb_label;
         cb.Label.FontSize = 11;
     end
 
-    view(3);
+    view(135, 25);
     grid on;
     axis equal;
     xlabel('X [km]');
@@ -153,6 +158,6 @@ function plot_orbit(cartesian, time, options)
     title('3D Orbital Trajectory Evolution');
 
     if options.label ~= ""
-        legend('Location', 'best');
+        legend('show', 'Location', 'northoutside', 'Orientation', 'horizontal');
     end
 end
