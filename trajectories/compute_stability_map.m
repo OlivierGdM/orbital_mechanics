@@ -56,7 +56,7 @@ function stability_maps = compute_stability_map(sm_axis_window, inclination_wind
                 keplerian_perturbed = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, cD, We);
 
                 for element_id = 1:6
-                    stability_maps(l, k, element_id) = keplerian_perturbed(element_id, :) - keplerian_0(element_id);;
+                    stability_maps(l, k, element_id) = keplerian_perturbed(element_id, end) - keplerian_0(element_id);;
                 end
             end
         end
