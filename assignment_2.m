@@ -114,7 +114,7 @@ propagation_differences_unperturbed(3:6, :) = abs(rad2deg(atan2(sin(keplerian_fr
 propagation_differences_perturbed(3:6, :) = abs(rad2deg(atan2(sin(keplerian_from_cartesian_perturbed(3:6, :) - keplerian_perturbed(3:6, :)), ...
                                                               cos(keplerian_from_cartesian_perturbed(3:6, :) - keplerian_perturbed(3:6, :)))));
 
-% Prepare plots values and titles
+% Unwrap angular values and convert radians to degrees
 kep_gauss_plot = keplerian_perturbed;
 kep_cart_plot  = keplerian_from_cartesian_perturbed;
 
@@ -125,10 +125,15 @@ end
 kep_gauss_plot(3, :) = atan2(sin(kep_gauss_plot(3, :)), cos(kep_gauss_plot(3, :)));
 kep_cart_plot(3, :)  = atan2(sin(kep_cart_plot(3, :)), cos(kep_cart_plot(3, :)));
 
-
 kep_gauss_plot(3:6, :) = rad2deg(kep_gauss_plot(3:6, :));
 kep_cart_plot(3:6, :)  = rad2deg(kep_cart_plot(3:6, :));
 
+% Filter the values to extract secular evolution (section 7)
+filter_width = 2*period;
+
+kep_filtered = movmean(kep_gauss_plot, filter_width, 2, 'Endpoints', 'shrink');
+
+% Prepare plot titles and axes
 time_days = time /3600 /24;
 
 labels_y = {'[km]', '[-]', '[deg]', ...
@@ -172,6 +177,9 @@ for k = 1:6
     hold on;
     p2 = plot(time_days, kep_gauss_plot(k, :), '-.', 'Color', '#00B4D8', 'LineWidth', 0.7);
     p2.Color = [p2.Color(1:3), 0.8];
+    hold on;
+    p3 = plot(time_days, kep_filtered(k, :), '-', 'Color', '#FF6B00', 'LineWidth', 1);
+    p3.Color = [p3.Color(1:3), 0.7];
     hold off;
     
     grid on;
@@ -181,7 +189,7 @@ for k = 1:6
     xlim([0, max(time_days)]);
 end
 
-lgd = legend([p1, p2], {'Cartesian propagation', 'Gauss planetary equations'}, 'Orientation', 'horizontal');
+lgd = legend([p1, p2, p3], {'Cartesian propagation', 'Gaussian propagation', 'Secular trend'}, 'Orientation', 'horizontal');
 lgd.Layout.Tile = 'south';
 
 
@@ -280,30 +288,13 @@ title('Inclination variations');
 
 
 
-% -------------------------------------
+%% -------------------------------------
 % 7. Filtering of high frequencies
 % -------------------------------------
 
-% the idea is to filter the high-frequences oscillations using a filter, as
-% suggested in the slides. 
-
-kep_perturbed_filter = movmean(keplerian_perturbed, 500, 2);
-kepFcar_perturbed_filter = movmean(keplerian_from_cartesian_perturbed, 500, 2);
-
-% Semi-major axis
-figure(11)
-axis equal
-plot(time, kepFcar_perturbed_filter(1, :))
-hold on
-plot(time, kep_perturbed_filter(1, :))
-hold off
-xlabel('Elapsed time (s)'); 
-ylabel('Semi-major axis (km)'); 
-title('Comparison of the semi-major axis evolution over time');
-
-% it remains to plot the other keplerian parameters, but as we can see,
-% with a filter of the mean of 500 samples over a complete set of 60000
-% values is already a good approximation.
+% 
+% C.F.: section 4.
+%
 
 
 
