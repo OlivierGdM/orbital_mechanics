@@ -59,8 +59,10 @@ time = time_linspace(propagation_time, period, iterations_per_period, 2); % unit
 
 cartesian_0 = kepler2cartesian(keplerian_0, mu_E);
 
+tic;
 cartesian_unperturbed = compute_cartesian(cartesian_0, time, mu_E);
 cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E); % To be modified once we add the drag perturbation
+cartesian_cpu_time = toc;
 
 % Calculate the corresponding ground track
 greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or found somewhere
@@ -91,19 +93,15 @@ end
 % 3. Propagate the unperturbed and perturbed orbit using Gauss' planetary equations, once, for the longest display time possible
 % -------------------------------------
 
+tic;
 keplerian_unperturbed = compute_gauss(keplerian_0, time, mu_E);
 keplerian_perturbed = compute_gauss_perturbed(keplerian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
-
+gauss_cpu_time = toc;
 
 
 % -------------------------------------
 % 4. Plot the history of the keplerian elements
 % -------------------------------------
-
-% To do:
-% - Maybe should create a function instead of copy pasting 6 times the same thing 
-% - Calculate the computational time difference between the two
-% - Refine plots presentation (title, etc.)
 
 % Convert cartesian propagated into keplerian elements
 keplerian_from_cartesian_unperturbed = cartesian2kepler(cartesian_unperturbed, mu_E);
@@ -138,20 +136,23 @@ kep_cart_plot(3:6, :)  = rad2deg(kep_cart_plot(3:6, :));
 
 time_days = time /3600 /24;
 
-labels_y = {'Semi-major axis [km]', 'Eccentricity [-]', 'Inclination [deg]', ...
-            'RAAN [deg]', 'Arg. of Pericentre [deg]', 'True Anomaly [deg]'};
+labels_y = {'[km]', '[-]', '[deg]', ...
+            '[deg]', '[deg]', '[deg]'};
 titles_p = {'Semi-major axis (a)', 'Eccentricity (e)', 'Inclination (i)', ...
             'RAAN (\Omega)', 'Argument of Pericentre (\omega)', 'True Anomaly (\theta)'};
 
 % Plot the propagation methods comparison
 figure('Name', 'Propagation methods comparison');
-tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+t = tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+title(t, 'Comparison of Cartesian and Gaussian propagation methods');
 
 for k = 1:6
-    nexttile;
-    p1 = plot(time_days, propagation_differences_unperturbed(k, :), 'b-', 'LineWidth', 1.2);
+    nexttile; 
+    p1 = plot(time_days, propagation_differences_unperturbed(k, :), '-', 'Color', '#005187', 'LineWidth', 0.8);
+    p1.Color = [p1.Color(1:3), 0.7];
     hold on;
-    p2 = plot(time_days, propagation_differences_perturbed(k, :), 'r--', 'LineWidth', 1.2);
+    p2 = plot(time_days, propagation_differences_perturbed(k, :), '-', 'Color', '#00B4D8', 'LineWidth', 0.8);
+    p2.Color = [p2.Color(1:3), 0.8];
     hold off;
     
     grid on;
@@ -162,17 +163,20 @@ for k = 1:6
 end
 
 lgd = legend([p1, p2], {'Unperturbed propagation', 'Perturbed propagation'}, 'Orientation', 'horizontal');
-lgd.Layout.Tile = 'north';
+lgd.Layout.Tile = 'south';
 
 % Plot the keplerian elements evolution
 figure('Name', 'Keplerian elements evolution');
 t = tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+title(t, 'Evolution of keplerian elements with time');
 
 for k = 1:6
     nexttile;
-    p1 = plot(time_days, kep_cart_plot(k, :), 'b-', 'LineWidth', 1.2);
+    p1 = plot(time_days, kep_cart_plot(k, :), '-', 'Color', '#005187', 'LineWidth', 0.8);
+    p1.Color = [p1.Color(1:3), 0.7];
     hold on;
-    p2 = plot(time_days, kep_gauss_plot(k, :), 'r--', 'LineWidth', 1.2);
+    p2 = plot(time_days, kep_gauss_plot(k, :), '-.', 'Color', '#00B4D8', 'LineWidth', 0.7);
+    p2.Color = [p2.Color(1:3), 0.8];
     hold off;
     
     grid on;
@@ -183,7 +187,7 @@ for k = 1:6
 end
 
 lgd = legend([p1, p2], {'Cartesian propagation', 'Gauss planetary equations'}, 'Orientation', 'horizontal');
-lgd.Layout.Tile = 'north';
+lgd.Layout.Tile = 'south';
 
 
 
@@ -218,59 +222,65 @@ hold off;
 % 6. Sensitivity analysis of perturbed orbit
 % -------------------------------------
 
-% To do:
-% - Refine plot presentation (title, etc.)
-
 % Very long to calculate. To speed up testing, just load the obtained results
 should_load = true;
 analysis_length = 1; % e.g., months (unit 6) or periods (unit 1)
 time_stability = time_linspace(analysis_length, period, iterations_per_period_long, 7); % units: years (7), months (6), days (5), periods (1)
 
 if should_load
-    load('Sensitivity_1Y.mat');
+    load('stability_maps.mat');
 else
-    % Variations of -20% +80% of initial semi-major axis (Modified form +-50% suggested in the assignment as most values were invalid)
-    sm_axis_window = linspace(0.8*keplerian_0(1), 1.8*keplerian_0(1), diagram_resolution);
-
-    % Variations of +- 50% of initial inclination
+    % Variations of -50% +50% of initial semi-major axis and inclination
+    sm_axis_window = linspace(0.5*keplerian_0(1), 1.5*keplerian_0(1), diagram_resolution);
     inclination_window = linspace(0.5*keplerian_0(3), 1.5*keplerian_0(3), diagram_resolution);
 
     stability_maps = compute_stability_map(sm_axis_window, inclination_window, keplerian_0(2), time_stability, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
-    eccentricity_variation = stability_maps(:, :, 2);
-    inclination_variation = stability_maps(:, :, 3);
+    save("stability_maps.mat", "stability_maps", "sm_axis_window", "inclination_window");
 end
 
+inclination_window_plot = rad2deg(inclination_window);
+eccentricity_variation = stability_maps(:, :, 2);
+inclination_variation = rad2deg(stability_maps(:, :, 3));
+
 % Plot the stability maps
-figure()
-tiles = tiledlayout(1,2);
+figure('Name', 'Stability maps');
+t = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+title(t, 'Stability of keplerian elements depending on initial orbital parameters');
+
+cmap = [linspace(0.05, 1, 128)', linspace(0.25, 1, 128)', linspace(0.75, 1, 128)'; ...
+        linspace(1, 0.75, 128)', linspace(1, 0.10, 128)', linspace(1, 0.10, 128)'];
 
 % Eccentricity variations
 nexttile
-e_map = imagesc(sm_axis_window, inclination_window, eccentricity_variation);
+e_map = imagesc(sm_axis_window, inclination_window_plot, eccentricity_variation);
 set(e_map, 'AlphaData', ~isnan(eccentricity_variation)) % Make NaN cells transparent
 set(gca, 'Color', 'k');                                 % Make background black
 axis xy
 % Set colormap to limit the impact of aberrant column 4 (100%)
-colormap(gca, 'turbo')
-clim([0, 15])
+colormap(gca, cmap)
+limit = max(abs(eccentricity_variation(:)));
+clim([-limit, limit])
 cb = colorbar;
-cb.Ticks=[3, 6, 9, 12, 15];
-cb.TickLabels = {'3%', '6%', '9%', '12%', '≥ 15% (~100%)'};
-xlabel('Initial semi-major axis'); 
-ylabel('Initial inclination');
+% cb.Ticks=[3, 6, 9, 12, 15];
+% cb.TickLabels = {'3', '6', '9', '12', '≥ 15 '};
+cb.Label.String = "[-]";
+xlabel('Initial semi-major axis [km]'); 
+ylabel('Initial inclination [deg]');
 title('Eccentricity variations');
 
 % Inclination variations
 nexttile
-i_map = imagesc(sm_axis_window, inclination_window, inclination_variation);
+i_map = imagesc(sm_axis_window, inclination_window_plot, inclination_variation);
 set(i_map, 'AlphaData', ~isnan(inclination_variation))  % Make NaN cells transparent
 set(gca, 'Color', 'k');                                 % Make background black
 axis xy
-colormap(gca, 'turbo')
-colorbar
-% clim([0, 100])
-xlabel('Initial semi-major axis'); 
-ylabel('Initial inclination'); 
+colormap(gca, cmap)
+cb = colorbar;
+cb.Label.String = "[deg]";
+limit = max(abs(inclination_variation(:)));
+clim([-limit, limit])
+xlabel('Initial semi-major axis [km]'); 
+ylabel('Initial inclination [deg]'); 
 title('Inclination variations');
 
 
