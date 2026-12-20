@@ -19,9 +19,9 @@ function stability_maps = compute_stability_map(sm_axis_window, inclination_wind
     % We [1]                    - Earth's rotation angular velocity [rad/s]
     %
     % OUTPUT:
-    % stability_map [NxNx6]     - Array of maximum deviation in % from the initial value of keplerian elements, for initial conditions given in sm_axis_window
-    %                             and inclination_window, with corresponding indexes for dimensions 1 and 2, and dimension 3 corresponding to the keplerian 
-    %                             element index [%]
+    % stability_map [NxNx6]     - Array of the difference between the initial value of keplerian elements and the final value at time(end), for initial conditions 
+    %                             given in sm_axis_window and inclination_window, with corresponding indexes for dimensions 1 and 2, and dimension 3 corresponding 
+    %                             to the keplerian element index [L; 0; rad; rad; rad; rad]
     %
     % CONTRIBUTORS:
     % Olivier GdM
@@ -46,22 +46,17 @@ function stability_maps = compute_stability_map(sm_axis_window, inclination_wind
     
     stability_maps = nan([size_inclination, size_sm_axis, 6]);
 
-    parfor k = 1:size_sm_axis % Abscissa
-
+    parfor k = 1:size_sm_axis
         % Propagate the trajectories only for valid orbits
         periapsis = sm_axis_window(k) * (1 - eccentricity);
         if R < periapsis % Orbit that doesn't crash into the ground
 
-            for l = 1:size_inclination % Ordinate
-                % kepler = [sm_axis; eccentricity; inclination; raan; arg_pericentre; position];
+            for l = 1:size_inclination
                 keplerian_0 = [sm_axis_window(k); eccentricity; inclination_window(l); 0; 0; 0];
                 keplerian_perturbed = compute_gauss_perturbed(keplerian_0, time, mu, J_2, R, surface_mass, cD, We);
 
                 for element_id = 1:6
-                    relative_variation = keplerian_perturbed(element_id, :) - keplerian_0(element_id);
-                    max_variation = 100 * max(abs(relative_variation)) / keplerian_0(element_id); % calculated in percentage 
-                    
-                    stability_maps(l, k, element_id) = max_variation;
+                    stability_maps(l, k, element_id) = keplerian_perturbed(element_id, :) - keplerian_0(element_id);;
                 end
             end
         end
