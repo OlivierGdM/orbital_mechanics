@@ -64,26 +64,59 @@ function plot_ground_track(latitude, longitude, options)
         lat_plot = [lat_plot(1:idx); NaN; lat_plot(idx+1:end)];
     end
 
-    % Axes management: create geoaxes only if it does not already exist in the figure
     if options.plot_earth
-        ax = findobj(gcf, 'Type', 'geoaxes');
-        if isempty(ax)
-            % Delete automatic cartesian axis
-            delete(gca); 
-            ax = geoaxes;
-            geobasemap(ax, 'satellite');
-        else
-            % If multiple exists, take first one
-            ax = ax(1); 
+        ax = gca;
+
+        % Plot the Earth background in black and white
+        if isempty(ax.UserData) || ~isfield(ax.UserData, 'earth_plotted')
+            S = load('topo.mat', 'topo');
+            topo_shifted = [S.topo(:, 181:360), S.topo(:, 1:180)];
+            
+            % Create an actual image to plot using image
+            is_land = topo_shifted > 0;
+            bg_rgb = ones(180, 360, 3);
+
+            for c = 1:3
+                channel = bg_rgb(:, :, c);
+                channel(is_land) = 0.88;
+                bg_rgb(:, :, c) = channel;
+            end
+            
+            h_bg = image(ax, [-179.5 179.5], [-89.5 89.5], bg_rgb, 'HandleVisibility', 'off');
+            set(ax, 'YDir', 'normal');
+            hold(ax, 'on');
+            
+            % Coasts
+            [~, h_coast] = contour(ax, -179.5:1:179.5, -89.5:1:89.5, topo_shifted, [0 0], ...
+                'LineColor', [0.55 0.55 0.55], 'LineWidth', 0.6, 'HandleVisibility', 'off');
+            
+            % Display the image as the background to avoid erasing an already existing ground track
+            uistack([h_bg, h_coast], 'bottom');
+
+            axis(ax, 'equal');
+            xlim(ax, [-180 180]);
+            ylim(ax, [-90 90]);
+            xticks(ax, -180:60:180);
+            yticks(ax, -90:30:90);
+            grid(ax, 'on');
+            ax.Layer = 'top'; 
+            box(ax, 'on');
+            xlabel(ax, 'Longitude [deg]');
+            ylabel(ax, 'Latitude [deg]');
+
+            ax.UserData.earth_plotted = true;
         end
+        
         hold(ax, 'on');
 
-        % Plot ground track and markers using options.color
-        geoplot(ax, lat_plot, lon_plot, '-', 'Color', options.color, 'LineWidth', 1.2, 'DisplayName', options.label);
-        geoplot(ax, latitude(1), longitude(1), 'o', 'MarkerSize', 8, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'w', 'DisplayName', "Start (" + options.label + ")");
-        geoplot(ax, latitude(display_filter), longitude(display_filter), 's', 'MarkerSize', 8, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'w', 'DisplayName', "End (" + options.label + ")");
+        % Ground track
+        plot(ax, lon_plot, lat_plot, '-', 'Color', options.color, 'LineWidth', 1.4, 'DisplayName', options.label);
+        plot(ax, latitude(1)*0 + longitude(1), latitude(1), 'o', 'MarkerSize', 7, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'k', 'DisplayName', "Start (" + options.label + ")", 'HandleVisibility', 'off');
+        plot(ax, longitude(display_filter), latitude(display_filter), 's', 'MarkerSize', 7, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'k', 'DisplayName', "End (" + options.label + ")", 'HandleVisibility', 'off');
+        
+        lgd = legend(ax, 'show', 'Location', 'northoutside', 'NumColumns', 3);
+        lgd.Box = 'off';
 
-        legend(ax, 'show', 'Location', 'northoutside', 'Orientation', 'horizontal');
     else
         plot(lon_plot, lat_plot, '-', 'Color', options.color, 'LineWidth', 1.2, 'DisplayName', options.label);
         hold on;

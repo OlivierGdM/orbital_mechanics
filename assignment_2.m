@@ -44,11 +44,6 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 % 2. Ground track
 % -------------------------------------
 
-% To do:
-% - Decide on the best display times for the plots
-% - Make plots more beautiful
-% - Refine plot presentation (title, etc.)
-
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); % seconds
 
 displayed_times = [period, 10*period, 60*period]; % seconds
@@ -73,7 +68,7 @@ greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or fou
 % Plot the ground track limited to each relevant time chosen
 for k = 1:size(displayed_times, 2)
     max_index = ceil(displayed_times(k) / period * iterations_per_period);
-    figure('Color', 'w');
+    figure('Name', 'Ground track', 'Color', 'w');
 
     % Unperturbed orbit (Red)
     plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
