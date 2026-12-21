@@ -8,7 +8,7 @@
 %   2. Coarse grid (10 days) over 2030-2060, one Lambert table per leg
 %   3. Combination of the two legs through the powered gravity assist
 %   4. Best window of each synodic cycle -> fine grid (2 days) -> fmincon refinement
-%   5. Results and plots
+%   5. Results and plots (heliocentric transfer and flyby hyperbolas)
 %
 
 clc; close all; clear;
@@ -237,20 +237,62 @@ e_min = 1 + details.rp * v_min^2 / mu_mars;
 e_sup = 1 + details.rp * v_sup^2 / mu_mars;
 delta_max = asin(1/(1 + r_min*v_min^2/mu_mars)) + asin(1/(1 + r_min*v_sup^2/mu_mars));
 
+% flyby duration inside the sphere of influence
+[time_soi_min, theta_soi_min] = hyperbola_soi(details.rp, e_min, r_soi, mu_mars);
+[time_soi_sup, theta_soi_sup] = hyperbola_soi(details.rp, e_sup, r_soi, mu_mars);
+
+% total velocity change given by the flyby
+deltaV_flyby = norm(details.v_inf_out - details.v_inf_in);
+
+% states of the bodies at departure, flyby and arrival (columns 1, 2, 3)
+asteroid_events = compute_asteroid_cartesian(id_asteroid, time_vector=x_opt);
+mars_events = compute_planet_cartesian(id_mars, time_vector=x_opt);
+earth_events = compute_planet_cartesian(id_earth, time_vector=x_opt);
+
+% heliocentric transfer arcs and their keplerian elements (first and last point)
+cartesian_trans1 = transfer_arc(asteroid_events(1:3,1), details.VI_trans1, TOF_opt1*86400, mu_sun);
+cartesian_trans2 = transfer_arc(mars_events(1:3,2), details.VI_trans2, TOF_opt2*86400, mu_sun);
+kepler_trans1 = cartesian2kepler(cartesian_trans1(:,[1 end]), mu_sun);
+kepler_trans2 = cartesian2kepler(cartesian_trans2(:,[1 end]), mu_sun);
+
+% heliocentric speed before and after the flyby
+V_before = norm(mars_events(4:6,2) + details.v_inf_in);
+V_after = norm(mars_events(4:6,2) + details.v_inf_out);
+
 fprintf('\n--- OPTIMAL SOLUTION ---\n');
 fprintf('Departure asteroid : %04d-%02d-%02d %02d:%02d:%02.0f\n', date_dep_opt);
 fprintf('Flyby Mars         : %04d-%02d-%02d %02d:%02d:%02.0f\n', date_arr1_opt);
 fprintf('Arrival Earth      : %04d-%02d-%02d %02d:%02d:%02.0f\n', date_arr2_opt);
 fprintf('ToF1 / ToF2 / Tot  : %.3f / %.3f / %.3f days\n', TOF_opt1, TOF_opt2, TOF_opt1 + TOF_opt2);
+
+fprintf('\n--- TRANSFER ARCS ---\n');
+fprintf('                         leg 1      leg 2\n');
+fprintf('a [AU]            : %10.4f %10.4f\n', kepler_trans1(1,1)/AU, kepler_trans2(1,1)/AU);
+fprintf('e [-]             : %10.4f %10.4f\n', kepler_trans1(2,1), kepler_trans2(2,1));
+fprintf('i [deg]           : %10.4f %10.4f\n', rad2deg(kepler_trans1(3,1)), rad2deg(kepler_trans2(3,1)));
+fprintf('RAAN [deg]        : %10.4f %10.4f\n', rad2deg(kepler_trans1(4,1)), rad2deg(kepler_trans2(4,1)));
+fprintf('omega [deg]       : %10.4f %10.4f\n', rad2deg(kepler_trans1(5,1)), rad2deg(kepler_trans2(5,1)));
+fprintf('theta start [deg] : %10.4f %10.4f\n', rad2deg(kepler_trans1(6,1)), rad2deg(kepler_trans2(6,1)));
+fprintf('theta end [deg]   : %10.4f %10.4f\n', rad2deg(kepler_trans1(6,2)), rad2deg(kepler_trans2(6,2)));
+fprintf('r_p [AU]          : %10.4f %10.4f\n', kepler_trans1(1,1)*(1-kepler_trans1(2,1))/AU, kepler_trans2(1,1)*(1-kepler_trans2(2,1))/AU);
+fprintf('r_a [AU]          : %10.4f %10.4f\n', kepler_trans1(1,1)*(1+kepler_trans1(2,1))/AU, kepler_trans2(1,1)*(1+kepler_trans2(2,1))/AU);
+
+fprintf('\n--- MISSION COST ---\n');
 fprintf('dV_dep             : %.5f km/s\n', details.dV_dep);
-fprintf('dV_GA (pericentre) : %.5f km/s\n', details.dV_ga);
+fprintf('dV_GA (pericentre) : %.5f km/s (%.2e km/s)\n', details.dV_ga, details.dV_ga);
 fprintf('dV_arr             : %.5f km/s\n', details.dV_arr);
 fprintf('dV_tot             : %.5f km/s\n', dv_opt);
+
 fprintf('\n--- POWERED GRAVITY ASSIST ---\n');
 fprintf('v_inf- / v_inf+    : %.5f / %.5f km/s\n', v_min, v_sup);
 fprintf('delta              : %.4f deg (max at 150 km: %.4f deg)\n', details.delta_deg, rad2deg(delta_max));
 fprintf('rp / hp            : %.3f / %.3f km\n', details.rp, details.hp);
 fprintf('e- / e+            : %.5f / %.5f\n', e_min, e_sup);
+fprintf('r_SOI              : %.0f km\n', r_soi);
+fprintf('Time in the SOI    : %.3f + %.3f = %.3f h (%.3f days)\n', time_soi_min/3600, time_soi_sup/3600, ...
+    (time_soi_min + time_soi_sup)/3600, (time_soi_min + time_soi_sup)/86400);
+fprintf('dV_flyby           : %.5f km/s, dV_GA : %.2e km/s (%.4f %% of dV_flyby)\n', deltaV_flyby, details.dV_ga, 100*details.dV_ga/deltaV_flyby);
+fprintf('Heliocentric speed : %.5f -> %.5f km/s\n', V_before, V_after);
 
 %% -------------------------------------
 % Plots
@@ -281,8 +323,6 @@ title('\DeltaV_{tot} vs departure and flyby dates');
 [cartesian_mars_opt, time_mars] = compute_planet_cartesian(id_mars, mjd2000=x_opt(2));
 [cartesian_earth_opt, time_earth] = compute_planet_cartesian(id_earth, mjd2000=x_opt(3));
 
-cartesian_trans1 = transfer_arc(cartesian_asteroid_opt(1:3,1), details.VI_trans1, TOF_opt1*86400, mu_sun);
-cartesian_trans2 = transfer_arc(cartesian_mars_opt(1:3,1), details.VI_trans2, TOF_opt2*86400, mu_sun);
 
 figure(3)
 plot_orbit(cartesian_asteroid_opt, time_asteroid, plot_sun=true, color="#808080", line_style="--", label="Asteroid 549083")
@@ -291,8 +331,54 @@ plot_orbit(cartesian_mars_opt, time_mars, color="#D95319", line_style="--", labe
 plot_orbit(cartesian_earth_opt, time_earth, color="#0072BD", line_style="--", label="Earth")
 plot_orbit(cartesian_trans1, [], color="m", label="Leg 1: asteroid -> Mars")
 plot_orbit(cartesian_trans2, [], color="g", label="Leg 2: Mars -> Earth")
+% positions of the three bodies: circle = departure, square = flyby, triangle = arrival
+markers = ["o", "s", "^"];
+events = ["Departure", "Flyby", "Arrival"];
+for k = 1:3
+    plot3(asteroid_events(1,k), asteroid_events(2,k), asteroid_events(3,k), markers(k), 'MarkerSize', 9, 'MarkerEdgeColor', 'k', 'MarkerFaceColor', '#808080', 'HandleVisibility', 'off')
+    plot3(mars_events(1,k), mars_events(2,k), mars_events(3,k), markers(k), 'MarkerSize', 9, 'MarkerEdgeColor', 'k', 'MarkerFaceColor', '#D95319', 'HandleVisibility', 'off')
+    plot3(earth_events(1,k), earth_events(2,k), earth_events(3,k), markers(k), 'MarkerSize', 9, 'MarkerEdgeColor', 'k', 'MarkerFaceColor', '#0072BD', 'HandleVisibility', 'off')
+    plot3(NaN, NaN, NaN, 'k' + markers(k), 'MarkerSize', 9, 'DisplayName', events(k) + " (position of the bodies)")
+end
 view(2)
+legend('Location', 'eastoutside', 'Orientation', 'vertical');
 title(sprintf('Optimal transfer: \\DeltaV_{tot} = %.3f km/s', dv_opt));
+
+% flyby hyperbolas in their plane: Mars in the origin, x towards the pericentre,
+% y along the velocity at the pericentre. Distances in Mars radii.
+theta_min = linspace(-theta_soi_min, 0, 5000);
+theta_sup = linspace(0, theta_soi_sup, 5000);
+r_hyp_min = details.rp*(1 + e_min) ./ (1 + e_min*cos(theta_min)) / r_mars;
+r_hyp_sup = details.rp*(1 + e_sup) ./ (1 + e_sup*cos(theta_sup)) / r_mars;
+
+% asymptotes: they cross the x axis at the centre of the hyperbola, |a|*e
+centre_min = e_min * mu_mars/v_min^2 / r_mars;
+centre_sup = e_sup * mu_mars/v_sup^2 / r_mars;
+s = [0, 2*r_soi/r_mars];
+asymptote_min = [centre_min - s/e_min; -s*sqrt(1 - 1/e_min^2)];
+asymptote_sup = [centre_sup - s/e_sup;  s*sqrt(1 - 1/e_sup^2)];
+
+figure(4)
+circle = linspace(0, 2*pi, 400);
+limits = [1.05*r_soi/r_mars, 8]; % whole sphere of influence, close-up
+names = ["Whole sphere of influence", sprintf("Close-up: h_p = %.1f km, \\delta = %.2f deg", details.hp, details.delta_deg)];
+tiledlayout(1, 2, 'TileSpacing', 'compact')
+for k = 1:2
+    nexttile
+    fill(cos(circle), sin(circle), [0.85 0.33 0.10], 'DisplayName', 'Mars')
+    hold on
+    plot(r_soi/r_mars*cos(circle), r_soi/r_mars*sin(circle), 'k:', 'DisplayName', 'Sphere of influence')
+    plot(asymptote_min(1,:), asymptote_min(2,:), 'm--', 'DisplayName', 'Incoming asymptote')
+    plot(asymptote_sup(1,:), asymptote_sup(2,:), 'g--', 'DisplayName', 'Outgoing asymptote')
+    plot(r_hyp_min.*cos(theta_min), r_hyp_min.*sin(theta_min), 'm-', 'LineWidth', 1.8, 'DisplayName', 'Incoming hyperbola')
+    plot(r_hyp_sup.*cos(theta_sup), r_hyp_sup.*sin(theta_sup), 'g-', 'LineWidth', 1.8, 'DisplayName', 'Outgoing hyperbola')
+    plot(details.rp/r_mars, 0, 'kp', 'MarkerSize', 11, 'MarkerFaceColor', 'y', 'DisplayName', 'Pericentre (\DeltaV_{GA})')
+    axis equal; grid on
+    xlim(limits(k)*[-1 1]); ylim(limits(k)*[-1 1]);
+    xlabel('x [R_{Mars}]'); ylabel('y [R_{Mars}]'); title(names(k));
+end
+lgd = legend('Orientation', 'horizontal', 'NumColumns', 4);
+lgd.Layout.Tile = 'south';
 
 
 %% local functions
@@ -375,6 +461,16 @@ function [dv, details] = costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_m
     details.delta_deg = rad2deg(delta_hyp_GPA);
     details.VI_trans1 = VI_trans1(:);
     details.VI_trans2 = VI_trans2(:);
+end
+
+
+function [time_soi, theta_soi] = hyperbola_soi(rp, e, r_soi, mu)
+    % Time [s] and true anomaly [rad] between the pericentre and the border of the
+    % sphere of influence, for one branch of the hyperbola
+    a = rp / (1 - e);                                % < 0 for a hyperbola
+    theta_soi = acos((rp*(1 + e)/r_soi - 1) / e);
+    F = acosh((1 - r_soi/a) / e);                    % hyperbolic anomaly
+    time_soi = sqrt(-a^3/mu) * (e*sinh(F) - F);
 end
 
 
