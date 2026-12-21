@@ -7,7 +7,7 @@
 %   1. Hohmann estimates -> TOF band for each leg
 %   2. Coarse grid (10 days) over 2030-2060, one Lambert table per leg
 %   3. Combination of the two legs through the powered gravity assist
-%   4. Best window of each synodic cycle -> fmincon refinement
+%   4. Best window of each synodic cycle -> fine grid (2 days) -> fmincon refinement
 %   5. Results and plots
 %
 
@@ -171,8 +171,12 @@ for w = 1:n_windows
 end
 
 %% -------------------------------------
-% 4. Refinement with fmincon (one run per window)
+% 4. Refinement: fine grid, then fmincon (one run per window)
 % -------------------------------------
+% The fine grid (+-30 days, step 2 days) gives fmincon a better starting point:
+% fmincon is a local method and can stop early, e.g. next to the TOF limits.
+shift_fine = -30 : 2 : 30; % [days]
+
 % fmincon works on the shift y = x - x0 [days] (|y| <= 30): with the dates
 % themselves (~16000 mjd2000) the finite-difference steps are badly scaled
 options = optimoptions('fmincon', 'Algorithm', 'sqp', 'Display', 'off');
@@ -182,17 +186,33 @@ cost = @(x) costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_mars, AU, ...
 
 x_opt_windows = NaN(n_windows, 3);
 deltaV_opt_windows = NaN(n_windows, 1);
+deltaV_fine_windows = NaN(n_windows, 1);
 
 fprintf('\n--- WINDOWS ---\n');
-fprintf('%2s  %-10s %-10s %-10s %10s %10s\n', '#', 'Departure', 'Flyby', 'Arrival', 'dV grid', 'dV fmincon');
+fprintf('%2s  %-10s %-10s %-10s %10s %10s %10s\n', '#', 'Departure', 'Flyby', 'Arrival', 'dV grid', 'dV fine', 'dV fmincon');
 for w = 1:n_windows
-    x0 = dates_windows(w,:);
+    dep_fine = dates_windows(w,1) + shift_fine;
+    arr_fine = dates_windows(w,2) + shift_fine;
+    finish_fine = dates_windows(w,3) + shift_fine;
+    deltaV_fine = compute_3d_porkchop_optimised(dep_fine, arr_fine, finish_fine, ...
+                                                id_asteroid, id_mars, id_earth, mu_mars, r_min);
+
+    % same TOF band as the coarse grid (not included in the function)
+    [DEP, ARR, FINISH] = ndgrid(dep_fine, arr_fine, finish_fine);
+    TOF1 = (ARR - DEP)*24*3600;
+    TOF2 = (FINISH - ARR)*24*3600;
+    deltaV_fine(TOF1 < period_trans1_homann*0.3 | TOF1 > period_trans1_homann*2.1 | ...
+                TOF2 < period_trans2_homann*0.3 | TOF2 > period_trans2_homann*2.1) = NaN;
+
+    [deltaV_fine_windows(w), k] = min(deltaV_fine(:), [], 'omitnan');
+    x0 = [DEP(k), ARR(k), FINISH(k)];
+
     [y_opt, deltaV_opt_windows(w)] = fmincon(@(y) cost(x0 + y), [0 0 0], [], [], [], [], -30*[1 1 1], 30*[1 1 1], [], options);
     x_opt_windows(w,:) = x0 + y_opt;
 
     d1 = mjd20002date(x0(1)); d2 = mjd20002date(x0(2)); d3 = mjd20002date(x0(3));
-    fprintf('%2d  %04d-%02d-%02d %04d-%02d-%02d %04d-%02d-%02d %10.4f %10.4f\n', w, ...
-        d1(1:3), d2(1:3), d3(1:3), deltaV_dep(idx_windows(w)), deltaV_opt_windows(w));
+    fprintf('%2d  %04d-%02d-%02d %04d-%02d-%02d %04d-%02d-%02d %10.4f %10.4f %10.4f\n', w, ...
+        d1(1:3), d2(1:3), d3(1:3), deltaV_dep(idx_windows(w)), deltaV_fine_windows(w), deltaV_opt_windows(w));
 end
 
 [deltaV_opt, best] = min(deltaV_opt_windows);
