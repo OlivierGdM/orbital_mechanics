@@ -5,9 +5,10 @@
 %
 % Steps:
 %   1. Hohmann estimates -> TOF band for each leg
-%   2. Coarse grid (30 days) over 2030-2060 with compute_3d_porkchop_optimised
-%   3. (Lambert tables per leg and PGA combination inside the function)
-%   4. Best window of each synodic cycle -> fine grid (2 days) -> fmincon refinement
+%   2. Coarse grid (10 days) over 2030-2060 with compute_porkchop_min_arrival
+%      (Lambert tables per leg and PGA combination inside the function)
+%   3. Best window of each synodic cycle
+%   4. Fine grid (2 days) around each window -> fmincon refinement
 %   5. Results and plots (heliocentric transfer and flyby hyperbolas)
 %
 
@@ -71,22 +72,21 @@ fprintf('T synodic ast-mars / mars-earth : %.1f / %.1f days\n\n', T_synodic1, T_
 % 2. Coarse grid over the whole span
 % -------------------------------------
 % The same date grid is used for departure, flyby and arrival.
-% compute_3d_porkchop_optimised solves each leg once for every pair of dates
-% (TOF band and perihelion > 0.2 AU) and combines them through the PGA.
-% Step of 30 days: the 3D array has n^3 elements (366^3 ~ 400 MB).
+% compute_porkchop_min_arrival solves each leg once for every pair of dates
+% (TOF band and perihelion > 0.2 AU), combines them through the PGA and keeps
+% only the best arrival date for every (departure, flyby): the output is n x n,
+% so a 10-day step is affordable.
 
-step = 30; % [days]
+step = 10; % [days]
 mjd2000_grid = start_date_mjd2000 : step : last_date_mjd2000;
 n = numel(mjd2000_grid);
 
 tic
-deltaV_tot = compute_3d_porkchop_optimised(mjd2000_grid, mjd2000_grid, mjd2000_grid, ...
-                                           id_asteroid, id_mars, id_earth, mu_mars, r_min, ...
-                                           period_trans1_homann, period_trans2_homann);
+[deltaV_tot_dep_arr, finish_best] = compute_porkchop_min_arrival(mjd2000_grid, mjd2000_grid, mjd2000_grid, ...
+                                        id_asteroid, id_mars, id_earth, mu_mars, r_min, r_soi, ...
+                                        period_trans1_homann, period_trans2_homann);
 fprintf('Coarse grid (%d dates, step %d days): %.1f s\n', n, step, toc);
 
-% best arrival date for every (departure, flyby)
-[deltaV_tot_dep_arr, finish_best] = min(deltaV_tot, [], 3);
 %% -------------------------------------
 % 3. Windows: best solution of each synodic cycle
 % -------------------------------------
@@ -134,13 +134,13 @@ for w = 1:n_windows
     dep_fine = dates_windows(w,1) + shift_fine;
     arr_fine = dates_windows(w,2) + shift_fine;
     finish_fine = dates_windows(w,3) + shift_fine;
-    deltaV_fine = compute_3d_porkchop_optimised(dep_fine, arr_fine, finish_fine, ...
-                                                id_asteroid, id_mars, id_earth, mu_mars, r_min, ...
-                                                period_trans1_homann, period_trans2_homann);
-    [DEP, ARR, FINISH] = ndgrid(dep_fine, arr_fine, finish_fine);
+    [deltaV_fine, finish_fine_best] = compute_porkchop_min_arrival(dep_fine, arr_fine, finish_fine, ...
+                                          id_asteroid, id_mars, id_earth, mu_mars, r_min, r_soi, ...
+                                          period_trans1_homann, period_trans2_homann);
 
     [deltaV_fine_windows(w), k] = min(deltaV_fine(:), [], 'omitnan');
-    x0 = [DEP(k), ARR(k), FINISH(k)];
+    [i_dep, i_arr] = ind2sub(size(deltaV_fine), k);
+    x0 = [dep_fine(i_dep), arr_fine(i_arr), finish_fine(finish_fine_best(i_dep, i_arr))];
 
     [y_opt, deltaV_opt_windows(w)] = fmincon(@(y) cost(x0 + y), [0 0 0], [], [], [], [], -30*[1 1 1], 30*[1 1 1], [], options);
     x_opt_windows(w,:) = x0 + y_opt;
