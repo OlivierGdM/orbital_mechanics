@@ -1,4 +1,30 @@
-function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, body_1, body_2, mu_body_1, R_body_1, period_trans1_homann, period_trans2_homann)
+function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, body_1, body_2, mu_body_1, R_body_1)
+    % compute_3d_porkchop - Function that returns a 3d array containing the total delta V cost for a transfer from id_asteroid to body_2 via a gravity
+    %                       assist around body_1. Optimised version in O(2*N^2) complexity.
+    %
+    % PROTOTYPE:
+    % delta_v_map = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, id_mars, id_earth, mu_mars, R_mars + h_atmos_mars);
+    %
+    % INPUT:
+    % departure_window [1xK]      - Evenly spaced instants in mjd2000 format corresponding to the time window of the departure from the asteroid [T]
+    % gravity_assist_window [1xL] - Evenly spaced instants in mjd2000 format corresponding to the time window of the gravity assist at body_1 [T]
+    % arrival_window [1xM]        - Evenly spaced instants in mjd2000 format corresponding to the time window of the arrival at body_2 [T]
+    % id_asteroid [1]             - Integer id of the departed asteroid
+    % body_1 [1]                  - Integer id of the gravity assist body 
+    % body_2 [1]                  - Integer id of the destination body
+    % mu_body_1 [1]               - Gravitational parameter of body_1 [L^3/T^2]
+    % R_body_1 [1]                - Lower limit for gravity assist periapsis (e.g: body_1's mean radius, or mean radius + atmosphere height) [L]
+    %
+    % OUTPUT:
+    % deltaV_tot [KxLxM]     - Array containing the total delta V cost of transfer from id_asteroid to body_2 via a gravity assist around body_1. 
+    %                          NaN values correspond to impossible transfers. The indices correspond in order to the departure, gravity assist and arrival,
+    %                          and are the ones contained in the provided windows parsed as arguments.
+    %
+    % CONTRIBUTORS:
+    % Olivier GdM
+    %
+    % VERSIONS
+    % 2026-12-15: First version
 
     dim_departure      = numel(departure_window);
     dim_gravity_assist = numel(gravity_assist_window);
@@ -28,17 +54,17 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
 
             % Filter out invalid transfers and calculate departure delta_v
             TOF = (gravity_assist_window(ga) - departure_window(dep))*24*3600;
-            if TOF >= period_trans1_homann*0.3 && TOF <= period_trans1_homann*2.1
+            if TOF <= 0, continue; end
 
-                [~, P, E, ERROR,VI_trans1, VF_trans1] = lambertMR(r_dep_asteroid, r_ga_mars, TOF, mu_sun, 0, 0, 0, 0);
-                rp_trans1 = norm(P/(1+E));
+            [~, P, E, ERROR,VI_trans1, VF_trans1] = lambertMR(r_dep_asteroid, r_ga_mars, TOF, mu_sun, 0, 0, 0, 0);
+            if ERROR ~= 0, continue; end
 
-                if ERROR == 0 && rp_trans1 >= 0.2*AU
-                    deltaV_dep_table(dep, ga) = norm(VI_trans1(:) - v_dep_asteroid(:));
-                    VF_trans1_table(:, dep, ga) = VF_trans1;
-                end
+            rp_trans1 = norm(P/(1+E));
+            if rp_trans1 < 0.2*AU, continue; end
 
-            end
+
+            deltaV_dep_table(dep, ga) = norm(VI_trans1(:) - v_dep_asteroid(:));
+            VF_trans1_table(:, dep, ga) = VF_trans1;
         end
     end
 
@@ -56,24 +82,22 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
 
             % Filter out invalid transfers and calculate arrival delta_v
             TOF = (arrival_window(arr) - gravity_assist_window(ga))*24*3600;
+            if TOF <= 0, continue; end
 
-            if TOF >= period_trans2_homann*0.3 && TOF <= period_trans2_homann*2.1
+            [~, P_trans2, E_trans2, ERROR, VI_trans2, VF_trans2] = lambertMR(r_ga_mars, r_arr_earth, TOF, mu_sun, 0,0,0,0);
+            if ERROR ~= 0, continue; end
 
-                [~, P_trans2, E_trans2, ERROR, VI_trans2, VF_trans2] = lambertMR(r_ga_mars, r_arr_earth, TOF, mu_sun, 0,0,0,0);
-                rp_trans2 = norm(P_trans2/(1+E_trans2));
+            rp_trans2 = norm(P_trans2/(1+E_trans2));
+            if rp_trans2 < 0.2*AU, continue; end
 
-                if ERROR == 0 && rp_trans2 >= 0.2*AU
 
-                    deltaV_arr_table(ga, arr) = norm(v_arr_earth(:) - VF_trans2(:));
-                    VI_trans2_table(:, ga, arr) = VI_trans2;
-                end
-
-            end
+            deltaV_arr_table(ga, arr) = norm(v_arr_earth(:) - VF_trans2(:));
+            VI_trans2_table(:, ga, arr) = VI_trans2;
         end
     end
 
 
-    % Check transfer arcs compatibility with powered gravity assist and save total delta_v
+    % Check transfer arcs compatibility with powered gravity assist and save total delta_v (Low cost O(N^3) loops)
     for ga = 1:dim_gravity_assist
         v_ga_mars = cartesian_ga(4:6, ga);
 
@@ -112,5 +136,3 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
         end
     end
 end
-
-
