@@ -1,4 +1,4 @@
-function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, body_1, body_2, mu_body_1, R_body_1)
+function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_assist_window, arrival_window, id_asteroid, body_1, body_2, mu_body_1, R_body_1, period_trans1_homann, period_trans2_homann)
 
     dim_departure      = numel(departure_window);
     dim_gravity_assist = numel(gravity_assist_window);
@@ -28,17 +28,17 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
 
             % Filter out invalid transfers and calculate departure delta_v
             TOF = (gravity_assist_window(ga) - departure_window(dep))*24*3600;
-            if TOF <= 0, continue; end
+            if TOF >= period_trans1_homann*0.3 && TOF <= period_trans1_homann*2.1
 
-            [~, P, E, ERROR,VI_trans1, VF_trans1] = lambertMR(r_dep_asteroid, r_ga_mars, TOF, mu_sun, 0, 0, 0, 0);
-            if ERROR ~= 0, continue; end
+                [~, P, E, ERROR,VI_trans1, VF_trans1] = lambertMR(r_dep_asteroid, r_ga_mars, TOF, mu_sun, 0, 0, 0, 0);
+                rp_trans1 = norm(P/(1+E));
 
-            rp_trans1 = norm(P/(1+E));
-            if rp_trans1 < 0.2*AU, continue; end
+                if ERROR == 0 && rp_trans1 >= 0.2*AU
+                    deltaV_dep_table(dep, ga) = norm(VI_trans1(:) - v_dep_asteroid(:));
+                    VF_trans1_table(:, dep, ga) = VF_trans1;
+                end
 
-
-            deltaV_dep_table(dep, ga) = norm(VI_trans1(:) - v_dep_asteroid(:));
-            VF_trans1_table(:, dep, ga) = VF_trans1;
+            end
         end
     end
 
@@ -56,17 +56,19 @@ function deltaV_tot = compute_3d_porkchop_optimised(departure_window, gravity_as
 
             % Filter out invalid transfers and calculate arrival delta_v
             TOF = (arrival_window(arr) - gravity_assist_window(ga))*24*3600;
-            if TOF <= 0, continue; end
 
-            [~, P_trans2, E_trans2, ERROR, VI_trans2, VF_trans2] = lambertMR(r_ga_mars, r_arr_earth, TOF, mu_sun, 0,0,0,0);
-            if ERROR ~= 0, continue; end
+            if TOF >= period_trans2_homann*0.3 && TOF <= period_trans2_homann*2.1
 
-            rp_trans2 = norm(P_trans2/(1+E_trans2));
-            if rp_trans2 < 0.2*AU, continue; end
+                [~, P_trans2, E_trans2, ERROR, VI_trans2, VF_trans2] = lambertMR(r_ga_mars, r_arr_earth, TOF, mu_sun, 0,0,0,0);
+                rp_trans2 = norm(P_trans2/(1+E_trans2));
 
+                if ERROR == 0 && rp_trans2 >= 0.2*AU
 
-            deltaV_arr_table(ga, arr) = norm(v_arr_earth(:) - VF_trans2(:));
-            VI_trans2_table(:, ga, arr) = VI_trans2;
+                    deltaV_arr_table(ga, arr) = norm(v_arr_earth(:) - VF_trans2(:));
+                    VI_trans2_table(:, ga, arr) = VI_trans2;
+                end
+
+            end
         end
     end
 
