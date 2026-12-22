@@ -5,8 +5,8 @@
 %
 % Steps:
 %   1. Hohmann estimates -> TOF band for each leg
-%   2. Coarse grid (10 days) over 2030-2060, one Lambert table per leg
-%   3. Combination of the two legs through the powered gravity assist
+%   2. Coarse grid (30 days) over 2030-2060 with compute_3d_porkchop_optimised
+%   3. (Lambert tables per leg and PGA combination inside the function)
 %   4. Best window of each synodic cycle -> fine grid (2 days) -> fmincon refinement
 %   5. Results and plots (heliocentric transfer and flyby hyperbolas)
 %
@@ -68,85 +68,25 @@ fprintf('T Hohmann leg 1 / leg 2 : %.1f / %.1f days\n', period_trans1_homann/864
 fprintf('T synodic ast-mars / mars-earth : %.1f / %.1f days\n\n', T_synodic1, T_synodic2);
 
 %% -------------------------------------
-% 2. Coarse grid: one Lambert table per leg
+% 2. Coarse grid over the whole span
 % -------------------------------------
-% The same date grid is used for departure, flyby and arrival. Each leg is
-% solved only once for every pair of dates, then the legs are combined.
+% The same date grid is used for departure, flyby and arrival.
+% compute_3d_porkchop_optimised solves each leg once for every pair of dates
+% (TOF band and perihelion > 0.2 AU) and combines them through the PGA.
+% Step of 30 days: the 3D array has n^3 elements (366^3 ~ 400 MB).
 
-step = 10; % [days]
+step = 30; % [days]
 mjd2000_grid = start_date_mjd2000 : step : last_date_mjd2000;
 n = numel(mjd2000_grid);
 
-cartesian_asteroid = compute_asteroid_cartesian(id_asteroid, time_vector=mjd2000_grid);
-cartesian_mars = compute_planet_cartesian(id_mars, time_vector=mjd2000_grid);
-cartesian_earth = compute_planet_cartesian(id_earth, time_vector=mjd2000_grid);
-
-% Leg 1: asteroid (dep) -> mars (arr)
-deltaV_dep_trans1 = NaN(n, n);
-VF_trans1 = NaN(3, n, n);
-% Leg 2: mars (arr) -> earth (finish)
-deltaV_arr_trans2 = NaN(n, n);
-VI_trans2 = NaN(3, n, n);
-
 tic
-for i = 1:n
-    for j = i+1:n
-        TOF = (mjd2000_grid(j) - mjd2000_grid(i))*24*3600;
-
-        % leg 1: asteroid at date i -> mars at date j
-        if TOF >= period_trans1_homann*0.3 && TOF <= period_trans1_homann*2.1
-            [~,P,E,ERROR,VI,VF] = lambertMR(cartesian_asteroid(1:3,i), cartesian_mars(1:3,j), TOF, mu_sun, 0,0,0,0);
-            if ERROR == 0 && P/(1+E) >= 0.2*AU
-                deltaV_dep_trans1(i,j) = norm(VI(:) - cartesian_asteroid(4:6,i));
-                VF_trans1(:,i,j) = VF(:);
-            end
-        end
-
-        % leg 2: mars at date i -> earth at date j
-        if TOF >= period_trans2_homann*0.3 && TOF <= period_trans2_homann*2.1
-            [~,P,E,ERROR,VI,VF] = lambertMR(cartesian_mars(1:3,i), cartesian_earth(1:3,j), TOF, mu_sun, 0,0,0,0);
-            if ERROR == 0 && P/(1+E) >= 0.2*AU
-                deltaV_arr_trans2(i,j) = norm(cartesian_earth(4:6,j) - VF(:));
-                VI_trans2(:,i,j) = VI(:);
-            end
-        end
-    end
-end
-
-% Combination through the powered gravity assist at mars (date arr).
-% For every (dep, arr) we keep only the best arrival date at earth.
-deltaV_tot_dep_arr = NaN(n, n);   % min over the arrival date [km/s]
-finish_best = NaN(n, n);          % index of that arrival date
-
-for arr = 1:n
-    deps = find(~isnan(deltaV_dep_trans1(:,arr)))';
-    finishes = find(~isnan(deltaV_arr_trans2(arr,:)));
-    if isempty(deps) || isempty(finishes), continue; end
-
-    v_arr_mars = cartesian_mars(4:6,arr);
-    v_sup_vec = reshape(VI_trans2(:,arr,finishes), 3, []) - v_arr_mars;  % [3 x n_finish]
-    v_sup = vecnorm(v_sup_vec);
-
-    for dep = deps
-        v_min_vec = VF_trans1(:,dep,arr) - v_arr_mars;
-        v_min = norm(v_min_vec);
-
-        delta_hyp_GPA = acos(min(1, (v_min_vec' * v_sup_vec) ./ (v_min * v_sup)));
-        [rp, feasible] = solve_rp(delta_hyp_GPA, v_min, v_sup, mu_mars, r_min, r_soi);
-
-        v_pericenter_min = sqrt(v_min^2 + 2*mu_mars./rp);
-        v_pericenter_sup = sqrt(v_sup.^2 + 2*mu_mars./rp);
-        delta_v_pericenter = abs(v_pericenter_sup - v_pericenter_min);
-
-        deltaV_tot = deltaV_dep_trans1(dep,arr) + delta_v_pericenter + deltaV_arr_trans2(arr,finishes);
-        deltaV_tot(~feasible) = NaN;
-
-        [deltaV_tot_dep_arr(dep,arr), k] = min(deltaV_tot, [], 'omitnan');
-        finish_best(dep,arr) = finishes(k);
-    end
-end
+deltaV_tot = compute_3d_porkchop_optimised(mjd2000_grid, mjd2000_grid, mjd2000_grid, ...
+                                           id_asteroid, id_mars, id_earth, mu_mars, r_min, ...
+                                           period_trans1_homann, period_trans2_homann);
 fprintf('Coarse grid (%d dates, step %d days): %.1f s\n', n, step, toc);
 
+% best arrival date for every (departure, flyby)
+[deltaV_tot_dep_arr, finish_best] = min(deltaV_tot, [], 3);
 %% -------------------------------------
 % 3. Windows: best solution of each synodic cycle
 % -------------------------------------
@@ -195,14 +135,9 @@ for w = 1:n_windows
     arr_fine = dates_windows(w,2) + shift_fine;
     finish_fine = dates_windows(w,3) + shift_fine;
     deltaV_fine = compute_3d_porkchop_optimised(dep_fine, arr_fine, finish_fine, ...
-                                                id_asteroid, id_mars, id_earth, mu_mars, r_min);
-
-    % same TOF band as the coarse grid (not included in the function)
+                                                id_asteroid, id_mars, id_earth, mu_mars, r_min, ...
+                                                period_trans1_homann, period_trans2_homann);
     [DEP, ARR, FINISH] = ndgrid(dep_fine, arr_fine, finish_fine);
-    TOF1 = (ARR - DEP)*24*3600;
-    TOF2 = (FINISH - ARR)*24*3600;
-    deltaV_fine(TOF1 < period_trans1_homann*0.3 | TOF1 > period_trans1_homann*2.1 | ...
-                TOF2 < period_trans2_homann*0.3 | TOF2 > period_trans2_homann*2.1) = NaN;
 
     [deltaV_fine_windows(w), k] = min(deltaV_fine(:), [], 'omitnan');
     x0 = [DEP(k), ARR(k), FINISH(k)];
@@ -382,25 +317,6 @@ lgd.Layout.Tile = 'south';
 
 
 %% local functions
-
-function [rp, feasible] = solve_rp(delta, v_min, v_sup, mu_mars, r_min, r_max)
-    % Flyby radius that gives the turn angle delta (one value for each element of v_sup).
-    % The turn angle decreases with rp, so a bisection between r_min and r_max is enough.
-    turn = @(rp) asin(1 ./ (1 + rp*v_min^2/mu_mars)) + asin(1 ./ (1 + rp.*v_sup.^2/mu_mars));
-
-    feasible = turn(r_min) > delta & turn(r_max) < delta;
-
-    lo = r_min * ones(size(delta));
-    hi = r_max * ones(size(delta));
-    for it = 1:50
-        mid = sqrt(lo .* hi);             % bisection in log scale
-        too_small = turn(mid) > delta;    % too much turn -> rp must grow
-        lo(too_small) = mid(too_small);
-        hi(~too_small) = mid(~too_small);
-    end
-    rp = sqrt(lo .* hi);
-end
-
 
 function [dv, details] = costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_mars, AU, period_trans1_homann, period_trans2_homann, r_min, r_max)
     % Total deltaV [km/s] for x = [departure, flyby, arrival] in mjd2000.
