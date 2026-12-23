@@ -32,13 +32,32 @@ function [time_days, kep_data] = process_celestrak_csv(data, mu_E)
     inc  = data.INCLINATION';
     RAAN = data.RA_OF_ASC_NODE';
     argp = data.ARG_OF_PERICENTER';
-    M    = data.MEAN_ANOMALY';
+    M    = deg2rad(data.MEAN_ANOMALY');
+
+    % Solve kepler's equation
+    E = M;
+    for k = 1:10
+        E = E - (E - e .* sin(E) - M) ./ (1 - e .* cos(E));
+    end
+    theta = 2 * atan2(sqrt(1 + e) .* sin(E / 2), sqrt(1 - e) .* cos(E / 2));
+
+    % Unwrap theta physically using mean motion (n) and elapsed time (dt)
+    dt_sec = diff(time_days) * 86400; % Time step between observations [s]
+    n_avg  = 0.5 * (n_rad_s(1:end-1) + n_rad_s(2:end)); % Average angular rate [rad/s]
     
-    % Assemble [6 x N] matrix (in radians for angles before unwrapping)
-    kep_data = [a; e; deg2rad([inc; RAAN; argp; M])];
+    theta_unwrapped = zeros(size(theta));
+    theta_unwrapped(1) = theta(1);
+    for i = 1:length(dt_sec)
+        theta_pred = theta_unwrapped(i) + n_avg(i) * dt_sec(i);
+        residual   = atan2(sin(theta(i+1) - theta_pred), cos(theta(i+1) - theta_pred));
+        theta_unwrapped(i+1) = theta_pred + residual;
+    end
+
+    % Assemble keplerian element vectors
+    kep_data = [a; e; deg2rad([inc; RAAN; argp]); theta_unwrapped];
     
-    % Unwrap angular values (RAAN, argp, M) and wrap inclination
-    for k = 4:6
+    % Unwrap RAAN and argp, and wrap inclination
+    for k = 4:5
         kep_data(k, :) = unwrap(kep_data(k, :));
     end
     kep_data(3, :) = atan2(sin(kep_data(3, :)), cos(kep_data(3, :)));
