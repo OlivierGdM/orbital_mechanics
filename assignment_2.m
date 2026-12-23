@@ -302,6 +302,89 @@ title('Inclination variations');
 % 8. Real data analysis
 % -------------------------------------
 
+% Load CelesTrak CSV files
+data_leo = readtable('leo_29507.csv');
+data_meo = readtable('meo_08820.csv');
+
+% Process both datasets into [6 x N] Keplerian matrices (in km, -, deg)
+[time_days_leo, kep_leo] = process_celestrak_csv(data_leo, mu_E);
+[time_days_meo, kep_meo] = process_celestrak_csv(data_meo, mu_E);
+
+% Plot titles and axes labels (matching previous sections)
+labels_y = {'[km]', '[-]', '[deg]', ...
+            '[deg]', '[deg]', '[deg]'};
+titles_p = {'Semi-major axis (a)', 'Eccentricity (e)', 'Inclination (i)', ...
+            'RAAN (\Omega)', 'Argument of Pericentre (\omega)', 'Mean Anomaly (M)'};
+
+
+% Plot LEO Debris (CZ-4B R/B - NORAD 29507)
+plot_real_keplerian(time_days_leo, kep_leo, labels_y, titles_p, ...
+    'LEO Debris (CZ-4B R/B - 29507): Evolution of orbital elements', '#005187');
+
+figure('Name', "LEO Debris");
+t = tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+title(t, "Evolution of keplerian elements for LEO Debris (CZ-4B R/B - 29507)");
+
+% Filter the values to extract secular evolution (section 7)
+filter_width = 15; %days
+kep_filter_leo = movmean(kep_leo, filter_width, 2, 'Endpoints', 'shrink');
+
+for k = 1:6
+    nexttile;
+    p1 = plot(time_days_leo, kep_leo(k, :), '-', 'Color', '#005187', 'LineWidth', 0.8);
+    p1.Color = [p1.Color(1:3), 0.75];
+    hold on;
+    
+    % Add secular trend line for slow elements
+    if k <= 5
+        p2 = plot(time_days_leo, kep_filter_leo(k, :), '-', 'Color', '#FF6B00', 'LineWidth', 1.0);
+        p2.Color = [p2.Color(1:3), 0.8];
+    end
+    hold off;
+    
+    grid on;
+    xlabel('Time [days]');
+    ylabel(labels_y{k});
+    title(titles_p{k});
+    xlim([0, max(time_days_leo)]);
+end
+
+lgd = legend([p1, p2], {'CelesTrak data', 'Secular trend'}, 'Orientation', 'horizontal');
+lgd.Layout.Tile = 'south';
+
+
+% Plot MEO Satellite (LAGEOS-1 - NORAD 08820)
+figure('Name', "MEO Satellite");
+t = tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+title(t, "Evolution of keplerian elements for MEO Satellite (LAGEOS-1 - 08820)");
+
+% Filter the values to extract secular evolution
+filter_width = 15; %days
+kep_filter_meo = movmean(kep_meo, filter_width, 2, 'Endpoints', 'shrink');
+
+for k = 1:6
+    nexttile;
+    p1 = plot(time_days_meo, kep_meo(k, :), '-', 'Color', '#005187', 'LineWidth', 0.8);
+    p1.Color = [p1.Color(1:3), 0.75];
+    hold on;
+    
+    % Add secular trend line for slow elements
+    if k <= 5
+        p2 = plot(time_days_meo, kep_filter_meo(k, :), '-', 'Color', '#FF6B00', 'LineWidth', 1.0);
+        p2.Color = [p2.Color(1:3), 0.8];
+    end
+    hold off;
+    
+    grid on;
+    xlabel('Time [days]');
+    ylabel(labels_y{k});
+    title(titles_p{k});
+    xlim([0, max(time_days_meo)]);
+end
+
+lgd = legend([p1, p2], {'CelesTrak data', 'Secular trend'}, 'Orientation', 'horizontal');
+lgd.Layout.Tile = 'south';
+
 
 % Show plots when all are loaded 
 set(0, 'DefaultFigureVisible', 'on');
