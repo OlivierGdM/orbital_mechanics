@@ -448,6 +448,27 @@ fprintf('dV_arr             : %.5f km/s\n', details.dV_arr);
 fprintf('dV_totale          : %.5f km/s\n', dv_opt);
 
 
+%% failed pga 
+
+r_mars = astroConstants(24);
+failed_rp = (details.hp * 1.3) + r_mars; 
+v_min = norm(details.v_inf_in);
+u_vec = cross(details.v_inf_in, details.v_inf_out) / norm(cross(details.v_inf_in, details.v_inf_out));
+
+v_pericenter_min = sqrt(mu_mars * (2/failed_rp + v_min^2 / mu_mars));
+v_pericenter_sup = v_pericenter_min + details.dV_GA;
+
+v_sup = sqrt(mu_mars * (-2/failed_rp + v_pericenter_sup^2 / mu_mars));
+
+delta_hyp_GPA = asin(1 / (1 + failed_rp * v_min^2 / mu_mars)) + asin(1 / (1 + failed_rp * v_sup^2 / mu_mars));
+
+v_inf_sup_vec = details.v_inf_in * cos(delta_hyp_GPA) + cross(u_vec, details.v_inf_in)*sin(delta_hyp_GPA) + u_vec*dot(u_vec,details.v_inf_in)*(1-cos(delta_hyp_GPA));
+
+[kep_failedGA_mars,~] = uplanet(mjd2000, id_mars);
+[kep_failedGA_earth,~] = uplanet(mjd2000, id_earth);
+[A,P,E,ERROR,VI,VF,TPAR,THETA] = lambertMR(RI,RF,TOF_opt2,mu_sun,0,0,0,0);
+
+
  %% anonymous / local function
 
 function [dv, details] = costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_mars, AU, period_trans1_homann, period_trans2_homann)
