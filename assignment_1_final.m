@@ -10,6 +10,7 @@
 %   3. Best window of each synodic cycle
 %   4. Fine grid (2 days) around each window -> fmincon refinement
 %   5. Results and plots (heliocentric transfer and flyby hyperbolas)
+%   6. Failed PGA: pericentre altitude 30% higher, same signed impulse
 %
 
 clc; close all; clear;
@@ -315,6 +316,74 @@ end
 lgd = legend('Orientation', 'horizontal', 'NumColumns', 4);
 lgd.Layout.Tile = 'south';
 
+%% -------------------------------------
+% 6. Failed PGA
+% -------------------------------------
+% The spacecraft reaches the pericentre at an altitude 30% higher than the nominal
+% one and applies the same signed tangential impulse. Same incoming v_inf, same
+% flyby plane and side of passage, nominal flyby epoch and second-leg TOF.
+failed_rp = (details.hp * 1.3) + r_mars;
+v_min = norm(details.v_inf_in);
+u_vec = cross(details.v_inf_in, details.v_inf_out) / norm(cross(details.v_inf_in, details.v_inf_out));
+dV_GA = details.v_pericenter_sup - details.v_pericenter_min;   % signed impulse
+
+v_pericenter_min = sqrt(mu_mars * (2/failed_rp + v_min^2 / mu_mars));
+v_pericenter_sup = v_pericenter_min + dV_GA;
+
+v_sup = sqrt(mu_mars * (-2/failed_rp + v_pericenter_sup^2 / mu_mars));
+
+delta_hyp_GPA = asin(1 / (1 + failed_rp * v_min^2 / mu_mars)) + asin(1 / (1 + failed_rp * v_sup^2 / mu_mars));
+
+% rotation of the incoming direction by delta around u_vec (Rodrigues formula)
+dir_in = details.v_inf_in / norm(details.v_inf_in);
+dir_out = dir_in * cos(delta_hyp_GPA) + cross(u_vec, dir_in)*sin(delta_hyp_GPA) + u_vec*dot(u_vec, dir_in)*(1-cos(delta_hyp_GPA));
+v_inf_out_failedGA = v_sup * dir_out;
+
+[kep_failedGA_mars,~] = uplanet(x_opt(2), id_mars);
+[kep_failedGA_earth,~] = uplanet(x_opt(3), id_earth);
+
+cartesian_failedGA_mars = kepler2cartesian(kep_failedGA_mars', mu_sun);
+cartesian_failedGA_earth = kepler2cartesian(kep_failedGA_earth', mu_sun);
+cartesian_0 = [cartesian_failedGA_mars(1:3); v_inf_out_failedGA + cartesian_failedGA_mars(4:6)];
+time = linspace(0, TOF_opt2*24*3600, 10000);
+cartesian_failedGA_satellite = compute_cartesian(cartesian_0, time, mu_sun);
+distance_earth_satellite = norm(cartesian_failedGA_earth(1:3) - cartesian_failedGA_satellite(1:3, end));
+
+% resulting heliocentric arc compared with the nominal second leg
+kepler_failed = cartesian2kepler(cartesian_failedGA_satellite(:,[1 end]), mu_sun);
+angle_v_inf = acosd(min(1, dot(v_inf_out_failedGA, details.v_inf_out) / (norm(v_inf_out_failedGA)*norm(details.v_inf_out))));
+
+fprintf('\n--- FAILED PGA (h_p x 1.3) ---\n');
+fprintf('h_p nominal / failed   : %.3f / %.3f km\n', details.hp, failed_rp - r_mars);
+fprintf('Signed dV_GA           : %.3e km/s\n', dV_GA);
+fprintf('delta nominal / failed : %.4f / %.4f deg\n', details.delta_deg, rad2deg(delta_hyp_GPA));
+fprintf('v_inf+ nominal / failed: [%.5f %.5f %.5f] / [%.5f %.5f %.5f] km/s\n', details.v_inf_out, v_inf_out_failedGA);
+fprintf('|v_inf+| failed        : %.5f km/s, rotated by %.4f deg w.r.t. the nominal one\n', norm(v_inf_out_failedGA), angle_v_inf);
+fprintf('                          nominal leg 2    failed arc\n');
+fprintf('a [AU]                 : %12.5f %12.5f\n', kepler_trans2(1,1)/AU, kepler_failed(1,1)/AU);
+fprintf('e [-]                  : %12.5f %12.5f\n', kepler_trans2(2,1), kepler_failed(2,1));
+fprintf('i [deg]                : %12.5f %12.5f\n', rad2deg(kepler_trans2(3,1)), rad2deg(kepler_failed(3,1)));
+fprintf('RAAN [deg]             : %12.5f %12.5f\n', rad2deg(kepler_trans2(4,1)), rad2deg(kepler_failed(4,1)));
+fprintf('omega [deg]            : %12.5f %12.5f\n', rad2deg(kepler_trans2(5,1)), rad2deg(kepler_failed(5,1)));
+fprintf('theta start / end [deg]: %5.2f / %5.2f  %5.2f / %5.2f\n', rad2deg(kepler_trans2(6,:)), rad2deg(kepler_failed(6,:)));
+fprintf('Distance from Earth at nominal arrival: %.0f km (%.4f AU)\n', distance_earth_satellite, distance_earth_satellite/AU);
+
+% plot: nominal second leg vs failed arc
+figure(5)
+plot3(cartesian_earth_opt(1,:)/AU, cartesian_earth_opt(2,:)/AU, cartesian_earth_opt(3,:)/AU, '--', 'Color', '#0072BD', 'DisplayName', 'Earth orbit')
+hold on
+plot3(cartesian_mars_opt(1,:)/AU, cartesian_mars_opt(2,:)/AU, cartesian_mars_opt(3,:)/AU, '--', 'Color', '#D95319', 'DisplayName', 'Mars orbit')
+plot3(cartesian_trans2(1,:)/AU, cartesian_trans2(2,:)/AU, cartesian_trans2(3,:)/AU, 'g-', 'LineWidth', 1.8, 'DisplayName', 'Nominal leg 2')
+plot3(cartesian_failedGA_satellite(1,:)/AU, cartesian_failedGA_satellite(2,:)/AU, cartesian_failedGA_satellite(3,:)/AU, 'r-', 'LineWidth', 1.8, 'DisplayName', 'Arc after the failed PGA')
+plot3(cartesian_failedGA_mars(1)/AU, cartesian_failedGA_mars(2)/AU, cartesian_failedGA_mars(3)/AU, 's', 'MarkerSize', 9, 'MarkerEdgeColor', 'k', 'MarkerFaceColor', '#D95319', 'DisplayName', 'Mars at flyby')
+plot3(cartesian_failedGA_earth(1)/AU, cartesian_failedGA_earth(2)/AU, cartesian_failedGA_earth(3)/AU, '^', 'MarkerSize', 9, 'MarkerEdgeColor', 'k', 'MarkerFaceColor', '#0072BD', 'DisplayName', 'Earth at nominal arrival')
+plot3(cartesian_failedGA_satellite(1,end)/AU, cartesian_failedGA_satellite(2,end)/AU, cartesian_failedGA_satellite(3,end)/AU, 'rv', 'MarkerSize', 9, 'MarkerFaceColor', 'r', 'DisplayName', 'Spacecraft at nominal arrival')
+plot3(0, 0, 0, 'yo', 'MarkerSize', 12, 'MarkerFaceColor', 'y', 'DisplayName', 'Sun')
+axis equal; grid on; view(2)
+xlabel('x [AU]'); ylabel('y [AU]'); zlabel('z [AU]');
+title(sprintf('Failed PGA (h_p = %.1f km): distance from Earth at arrival = %.3f AU', failed_rp - r_mars, distance_earth_satellite/AU));
+legend('Location', 'eastoutside');
+
 
 %% local functions
 
@@ -377,6 +446,8 @@ function [dv, details] = costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_m
     details.delta_deg = rad2deg(delta_hyp_GPA);
     details.VI_trans1 = VI_trans1(:);
     details.VI_trans2 = VI_trans2(:);
+    details.v_pericenter_min = v_pericenter_min;
+    details.v_pericenter_sup = v_pericenter_sup;
 end
 
 

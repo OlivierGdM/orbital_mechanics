@@ -449,24 +449,33 @@ fprintf('dV_totale          : %.5f km/s\n', dv_opt);
 
 
 %% failed pga 
-
+mu_earth = astroConstants(13);
 r_mars = astroConstants(24);
 failed_rp = (details.hp * 1.3) + r_mars; 
 v_min = norm(details.v_inf_in);
 u_vec = cross(details.v_inf_in, details.v_inf_out) / norm(cross(details.v_inf_in, details.v_inf_out));
+dV_GA = details.v_pericenter_sup - details.v_pericenter_min;
+
 
 v_pericenter_min = sqrt(mu_mars * (2/failed_rp + v_min^2 / mu_mars));
-v_pericenter_sup = v_pericenter_min + details.dV_GA;
+v_pericenter_sup = v_pericenter_min + dV_GA;
 
 v_sup = sqrt(mu_mars * (-2/failed_rp + v_pericenter_sup^2 / mu_mars));
 
 delta_hyp_GPA = asin(1 / (1 + failed_rp * v_min^2 / mu_mars)) + asin(1 / (1 + failed_rp * v_sup^2 / mu_mars));
+dir_in = details.v_inf_in / norm(details.v_inf_in);
+dir_out = dir_in* cos(delta_hyp_GPA) + cross(u_vec, dir_in)*sin(delta_hyp_GPA) + u_vec*dot(u_vec,dir_in)*(1-cos(delta_hyp_GPA));
+v_inf_out_failedGA = v_sup * dir_out;
 
-v_inf_sup_vec = details.v_inf_in * cos(delta_hyp_GPA) + cross(u_vec, details.v_inf_in)*sin(delta_hyp_GPA) + u_vec*dot(u_vec,details.v_inf_in)*(1-cos(delta_hyp_GPA));
+[kep_failedGA_mars,~] = uplanet(x_opt(2), id_mars);
+[kep_failedGA_earth,~] = uplanet(x_opt(3), id_earth);
 
-[kep_failedGA_mars,~] = uplanet(mjd2000, id_mars);
-[kep_failedGA_earth,~] = uplanet(mjd2000, id_earth);
-[A,P,E,ERROR,VI,VF,TPAR,THETA] = lambertMR(RI,RF,TOF_opt2,mu_sun,0,0,0,0);
+cartesian_failedGA_mars = kepler2cartesian(kep_failedGA_mars', mu_sun);
+cartesian_failedGA_earth = kepler2cartesian(kep_failedGA_earth', mu_sun);
+cartesian_0 = [cartesian_failedGA_mars(1:3); v_inf_out_failedGA + cartesian_failedGA_mars(4:6)];
+time = linspace(0, TOF_opt2*24*3600, 10000);
+cartesian_failedGA_satellite = compute_cartesian(cartesian_0, time, mu_sun);
+distance_earth_satellite = norm(cartesian_failedGA_earth(1:3) - cartesian_failedGA_satellite(1:3, end))
 
 
  %% anonymous / local function
@@ -556,5 +565,8 @@ function [dv, details] = costFun(x, id_asteroid, id_mars, id_earth, mu_sun, mu_m
     details.delta_deg = rad2deg(delta_hyp_GPA);
     details.VI_trans1 = VI_trans1(:);
     details.VI_trans2 = VI_trans2(:);
+    details.v_pericenter_min = v_pericenter_min;
+    details.v_pericenter_sup = v_pericenter_sup;
+
 
 end
