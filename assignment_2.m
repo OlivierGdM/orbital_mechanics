@@ -22,7 +22,7 @@ R_E = astroConstants(23);                   % Earth's mean radius
 omega_E = 2*pi/(astroConstants(53)*3600);   % Earth's rotation angular velocity rad/s
 
 c_D = 2.1;                                  % Coefficient of drag 
-surface_mass = 0.014707;                    % Area over mass ratio (m^2/kg)
+surface_mass = 0.01407;                     % Area over mass ratio (m^2/kg)
 
 
 
@@ -57,9 +57,12 @@ cartesian_unperturbed = compute_cartesian(cartesian_0, time, mu_E);
 cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E); % To be modified once we add the drag perturbation
 cartesian_cpu_time = toc;
 
-% Calculate the corresponding ground track
-greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or found somewhere
+% Calculate greenwich right ascension at initial time
+initial_mjd2000 = date2mjd2000(initial_date);
+initial_gmst = mod(18.697374558 + 24.06570982441908 * initial_mjd2000, 24);
+greenwich_alpha_0 = deg2rad(initial_gmst * 15); 
 
+% Calculate the ground track
 [~, ~, latitude_unperturbed, longitude_unperturbed] = compute_ground_track(cartesian_unperturbed, greenwich_alpha_0, time, omega_E);
 [~, ~, latitude_perturbed, longitude_perturbed] = compute_ground_track(cartesian_perturbed, greenwich_alpha_0, time, omega_E);
 
@@ -67,16 +70,15 @@ greenwich_alpha_0 = 0; % To do: needs to be calculated using initial date or fou
 for k = 1:size(displayed_times, 2)
     max_index = ceil(displayed_times(k) / period * iterations_per_period);
     figure('Name', 'Ground track', 'Color', 'w');
+    title('Visualisation of the ground track')
 
-    % Unperturbed orbit (Red)
+    % Unperturbed orbit
     plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
-        max_index=max_index, plot_earth=true, color='r', label='Unperturbed');
-
+        max_index=max_index, plot_earth=true, color='#005187', label='Unperturbed');
     hold on
-    % Perturbed orbit (Green)
+    % Perturbed orbit
     plot_ground_track(latitude_perturbed, longitude_perturbed, ...
-        max_index=max_index, plot_earth=true, color='g', label='Perturbed');
-
+        max_index=max_index, plot_earth=true, color='#00B4D8', label='Perturbed');
     hold off
 end
 
@@ -127,7 +129,7 @@ kep_gauss_plot(3:6, :) = rad2deg(kep_gauss_plot(3:6, :));
 kep_cart_plot(3:6, :)  = rad2deg(kep_cart_plot(3:6, :));
 
 % Filter the values to extract secular evolution (section 7)
-filter_width = 2*period;
+filter_width = 2*iterations_per_period;
 
 kep_filtered = movmean(kep_gauss_plot, filter_width, 2, 'Endpoints', 'shrink');
 
@@ -203,6 +205,7 @@ time_orbit = time_linspace(orbit_display_length, period, iterations_per_period_l
 cartesian_perturbed_long = compute_cartesian_perturbed(cartesian_0, time_orbit, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
 figure('Color', 'w', 'Name', '3D Orbit Evolution');
+title('3D visualisation of the orbit evolution');
 
 % Plot 1 period of the unperturbed orbit as a fixed black reference line
 plot_orbit(cartesian_unperturbed, [], ...
@@ -216,6 +219,9 @@ plot_orbit(cartesian_perturbed_long, time_orbit, ...
     time_unit="days", label='Perturbed evolution');
 
 hold off;
+
+lgd = legend('Orientation', 'horizontal');
+lgd.Location = 'southoutside';
 
 
 

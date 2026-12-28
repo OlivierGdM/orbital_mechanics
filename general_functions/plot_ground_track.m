@@ -114,8 +114,8 @@ function plot_ground_track(latitude, longitude, options)
         plot(ax, latitude(1)*0 + longitude(1), latitude(1), 'o', 'MarkerSize', 7, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'k', 'DisplayName', "Start (" + options.label + ")", 'HandleVisibility', 'off');
         plot(ax, longitude(display_filter), latitude(display_filter), 's', 'MarkerSize', 7, 'MarkerFaceColor', options.color, 'MarkerEdgeColor', 'k', 'DisplayName', "End (" + options.label + ")", 'HandleVisibility', 'off');
         
-        lgd = legend(ax, 'show', 'Location', 'northoutside', 'NumColumns', 3);
-        lgd.Box = 'off';
+        lgd = legend(ax, 'show', 'Orientation', 'horizontal');
+        lgd.Location = 'southoutside';
 
     else
         plot(lon_plot, lat_plot, '-', 'Color', options.color, 'LineWidth', 1.2, 'DisplayName', options.label);
