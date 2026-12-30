@@ -52,9 +52,10 @@ time = time_linspace(propagation_time, period, iterations_per_period, 2); % unit
 
 cartesian_0 = kepler2cartesian(keplerian_0, mu_E);
 
-
+tic;
 cartesian_unperturbed = compute_cartesian(cartesian_0, time, mu_E);
 cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
+cartesian_cpu_time = toc;
 
 % Calculate greenwich right ascension at initial time
 initial_mjd2000 = date2mjd2000(initial_date);
