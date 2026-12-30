@@ -44,7 +44,7 @@ initial_date = [2036, 01, 14, 7, 25, 50];
 
 period = 2 * pi / sqrt(mu_E / keplerian_0(1)^3); % seconds
 
-displayed_times = [period, 10*period, 20*period, 60*period]; % seconds
+displayed_times = [period, 15*period, 60*period]; % seconds
 
 % Propagate the unperturbed and perturbed orbit in cartesian coordinates, once, for the longest display time possible
 propagation_time = max(displayed_times); 
@@ -52,10 +52,9 @@ time = time_linspace(propagation_time, period, iterations_per_period, 2); % unit
 
 cartesian_0 = kepler2cartesian(keplerian_0, mu_E);
 
-tic;
+
 cartesian_unperturbed = compute_cartesian(cartesian_0, time, mu_E);
-cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E); % To be modified once we add the drag perturbation
-cartesian_cpu_time = toc;
+cartesian_perturbed = compute_cartesian_perturbed(cartesian_0, time, mu_E, J_2E, R_E, surface_mass, c_D, omega_E);
 
 % Calculate greenwich right ascension at initial time
 initial_mjd2000 = date2mjd2000(initial_date);
@@ -70,6 +69,17 @@ greenwich_alpha_0 = deg2rad(initial_gmst * 15);
 for k = 1:size(displayed_times, 2)
     max_index = ceil(displayed_times(k) / period * iterations_per_period);
     figure('Name', 'Ground track', 'Color', 'w');
+    title('Visualisation of the unperturbed ground track')
+
+    % Unperturbed orbit
+    plot_ground_track(latitude_unperturbed, longitude_unperturbed, ...
+        max_index=max_index, plot_earth=true, color='#005187', label='Unperturbed');
+end
+
+% Plot the ground track again with the perturbations
+for k = 1:size(displayed_times, 2)
+    max_index = ceil(displayed_times(k) / period * iterations_per_period);
+    figure('Name', 'Ground track', 'Color', 'w');
     title('Visualisation of the ground track')
 
     % Unperturbed orbit
@@ -81,6 +91,13 @@ for k = 1:size(displayed_times, 2)
         max_index=max_index, plot_earth=true, color='#00B4D8', label='Perturbed');
     hold off
 end
+
+% Measure of the westward shift at the last ascending node for 15 periods of propagation
+max_id = 15*iterations_per_period + 1;
+id_unperturbed  = find(latitude_unperturbed(1:max_id-1) <= 0 & latitude_unperturbed(2:max_id) > 0, 1, 'last');
+id_perturbed = find(latitude_perturbed(1:max_id-1) <= 0 & latitude_perturbed(2:max_id) > 0, 1, 'last');
+
+delta_lon = longitude_perturbed(id_perturbed) - longitude_unperturbed(id_unperturbed);
 
 
 
